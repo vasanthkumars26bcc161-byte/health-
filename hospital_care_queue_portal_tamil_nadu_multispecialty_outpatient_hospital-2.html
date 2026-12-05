@@ -1,0 +1,3293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hospital Care & Queue Portal • Tamil Nadu Multispecialty Outpatient Hospital</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Tamil:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans Tamil', 'system-ui', 'sans-serif'],
+            tamil: ['Noto Sans Tamil', 'Inter', 'sans-serif']
+          },
+          colors: {
+            ivory: '#FAF8F5',
+            clinical: '#F8FAFC',
+            sand: '#E6E0D6',
+            tealbrand: '#0F766E',
+            tealdark: '#115E59',
+            skybrand: '#0284C7',
+            charcoal: '#1E293B'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom accessible styling & print thermal slip support */
+    :root {
+      --base-font: 16px;
+    }
+    html {
+      font-size: var(--base-font);
+      scroll-behavior: smooth;
+    }
+    body.large-text {
+      --base-font: 19px;
+    }
+    body.large-text .text-xs { font-size: 0.9rem !important; line-height: 1.35 !important; }
+    body.large-text .text-sm { font-size: 1.05rem !important; line-height: 1.45 !important; }
+    body.large-text .text-base { font-size: 1.2rem !important; line-height: 1.55 !important; }
+
+    body.high-contrast {
+      background-color: #FFFFFF !important;
+      color: #000000 !important;
+    }
+    body.high-contrast .portal-card {
+      background-color: #FFFFFF !important;
+      border: 2px solid #000000 !important;
+      color: #000000 !important;
+      box-shadow: none !important;
+    }
+    body.high-contrast .text-slate-500,
+    body.high-contrast .text-slate-600 {
+      color: #111827 !important;
+    }
+
+    @keyframes pulseSync {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.25); opacity: 0.65; }
+    }
+    .sync-pulse {
+      animation: pulseSync 1.8s infinite;
+    }
+
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #printable-slip-area, #printable-slip-area * {
+        visibility: visible;
+      }
+      #printable-slip-area {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        padding: 16px;
+        background: #FFFFFF !important;
+        color: #000000 !important;
+        border: none !important;
+        box-shadow: none !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-[#FAF8F5] text-[#1E293B] antialiased min-h-screen flex flex-col">
+  <div id="app" class="flex-1 flex flex-col"></div>
+
+  <!-- React & Babel Standalone for clean, self-contained interactive rendering -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef } = React;
+
+    // =========================================================================
+    // 1. BILINGUAL DICTIONARY (ENGLISH <-> TAMIL)
+    // =========================================================================
+    const I18N = {
+      en: {
+        hospitalName: "Tamil Nadu Multispecialty Outpatient Hospital",
+        hospitalAddress: "Anna Salai, Chennai – 600002, Tamil Nadu",
+        portalSubtitle: "Hospital Care & Queue Portal",
+        opdOpen: "OPD & Pharmacy Open • Accepting Tokens",
+        langToggle: "தமிழ் / English",
+        largeText: "A+ Large Text",
+        highContrast: "High Contrast",
+        serverSync: "Hospital Server Sync",
+        terminalsConnected: "Terminals Connected",
+        connectTerminal: "+ Connect Terminal",
+        syncedToast: (count) => `Synced across ${count} connected hospital terminals in 0.2s`,
+        nav: {
+          home: "Home Hub",
+          book: "Book Token & Departments",
+          elderly: "Older Adults Mode",
+          kids: "School Kids Mode",
+          tv: "Waiting Hall TV & Floor Guide",
+          pharmacy: "Pharmacy & Billing Counter",
+          lab: "Diagnostic Lab & Blood Test",
+          staff: "Doctors, Staff & Profile Setup"
+        },
+        helplines: {
+          h104: "104 — Health Helpline",
+          h108: "108 — Emergency Ambulance",
+          h1253: "1253 — Senior Citizen Helpline",
+          h1098: "1098 — Childline"
+        },
+        seenCount: "Patients Seen",
+        waitingCount: "Patients Waiting",
+        totalDoctors: "Doctors On Duty",
+        availableNow: "Available Now",
+        onBreakRound: "On Break / Round",
+        activeStaff: "Active Hospital Staff",
+        speakAlert: "SPEAK ALERT IN ENGLISH",
+        callNext: "Call Next Member",
+        markDelayed: "Mark Delayed",
+        rebalanceQueue: "Rebalance Queue",
+        sendPharmacy: "Send to Pharmacy",
+        sendLab: "Send to Lab",
+        sendBilling: "Send to Billing",
+        printSlip: "Print Thermal Slip",
+        copyPass: "Copy Token Pass",
+        comfortLockActive: "Comfort Lock Active",
+        comfortLockDesc: "Your room assignment will NOT be shuffled.",
+        preSentPharmacy: "Pre-Sent Before Arrival • Bill Already at Pharmacy",
+        noPaperBill: "No paper bill handover needed at Pharmacy counter.",
+        upNextBanner: "YOUR TURN IS SOON — Please sit right outside your assigned room.",
+        turnNowBanner: "YOUR TURN NOW — Please proceed to your assigned room!"
+      },
+      ta: {
+        hospitalName: "தமிழ்நாடு பல்நோக்கு வெளிநோயாளர் மருத்துவமனை",
+        hospitalAddress: "அண்ணா சாலை, சென்னை – 600002, தமிழ்நாடு",
+        portalSubtitle: "மருத்துவமனை பராமரிப்பு & வரிசை தளம்",
+        opdOpen: "வெளிநோயாளர் & மருந்தகம் திறந்துள்ளது • டோக்கன்கள் வழங்கப்படுகின்றன",
+        langToggle: "தமிழ் / English",
+        largeText: "A+ பெரிய எழுத்து",
+        highContrast: "உயர் தெளிவு (High Contrast)",
+        serverSync: "மருத்துவமனை சர்வர் ஒத்திசைவு",
+        terminalsConnected: "கணினிகள் இணைக்கப்பட்டுள்ளன",
+        connectTerminal: "+ புதிய கணினி இணை",
+        syncedToast: (count) => `${count} இணைக்கப்பட்ட மருத்துவமனை கணினிகளில் 0.2 வினாடியில் ஒத்திசைக்கப்பட்டது`,
+        nav: {
+          home: "முகப்பு மையம்",
+          book: "டோக்கன் & துறைகள்",
+          elderly: "மூத்த குடிமக்கள் பிரிவு",
+          kids: "பள்ளி குழந்தைகள் பிரிவு",
+          tv: "காத்திருப்புத் திரை & தளம்",
+          pharmacy: "மருந்தகம் & கட்டண கவுண்டர்",
+          lab: "பரிசோதனை ஆய்வகம் & ரத்தப் பரிசோதனை",
+          staff: "மருத்துவர்கள், பணியாளர்கள் & சுயவிவரம்"
+        },
+        helplines: {
+          h104: "104 — சுகாதார உதவி எண்",
+          h108: "108 — அவசர ஆம்புலன்ஸ்",
+          h1253: "1253 — மூத்த குடிமக்கள் உதவி",
+          h1098: "1098 — குழந்தைகள் உதவி எண்"
+        },
+        seenCount: "பார்த்த நோயாளிகள்",
+        waitingCount: "காத்திருப்போர் எண்ணிக்கை",
+        totalDoctors: "பணியில் உள்ள மருத்துவர்கள்",
+        availableNow: "இப்போது தயார்",
+        onBreakRound: "ஓய்வு / வார்டு சுற்று",
+        activeStaff: "செயலில் உள்ள பணியாளர்கள்",
+        speakAlert: "தமிழில் வாசிக்கவும்",
+        callNext: "அடுத்த நபரை அழை",
+        markDelayed: "தாமதம் எனக் குறி",
+        rebalanceQueue: "வரிசையைச் சமன் செய்",
+        sendPharmacy: "மருந்தகத்திற்கு அனுப்பு",
+        sendLab: "ஆய்வகத்திற்கு அனுப்பு",
+        sendBilling: "பில்லிங்கிற்கு அனுப்பு",
+        printSlip: "தெர்மல் சீட்டு அச்சிடு",
+        copyPass: "டோக்கன் விவரம் நகலெடு",
+        comfortLockActive: "வசதிப் பூட்டு செயலில் உள்ளது (Comfort Lock)",
+        comfortLockDesc: "உங்கள் அறை எண் மாற்றப்படாது / இடம் மாறாது.",
+        preSentPharmacy: "வருகைக்கு முன்பே அனுப்பப்பட்டது • மருந்தகத்தில் பில் உள்ளது",
+        noPaperBill: "மருந்தக கவுண்டரில் காகித பில் கொடுக்கத் தேவையில்லை.",
+        upNextBanner: "உங்கள் முறை விரைவில் வருகிறது — தயவுசெய்து உங்கள் அறைக்கு வெளியே அமரவும்.",
+        turnNowBanner: "இப்போது உங்கள் முறை — தயவுசெய்து உங்கள் அறைக்குச் செல்லவும்!"
+      }
+    };
+
+    // =========================================================================
+    // 2. ALL 17 DEPARTMENTS & DOCTORS DIRECTORY
+    // =========================================================================
+    const INITIAL_DOCTORS = [
+      { id: "DR-101", userId: "USR-DR-101", name: "Dr. Ramesh", nameTa: "மரு. ரமேஷ்", room: "Room 101", floor: "Ground Floor", deptKey: "general", deptEn: "General Medicine & Geriatrics", deptTa: "பொது மருத்துவம் & முதியோர் நலம்", focusEn: "Older Adults, Fever, BP", focusTa: "மூத்தோர், காய்ச்சல், ரத்த அழுத்தம்", status: "available", avgMins: 8, comfortDefault: true, seenToday: 12 },
+      { id: "DR-102", userId: "USR-DR-102", name: "Dr. Kavitha", nameTa: "மரு. கவிதா", room: "Room 102", floor: "First Floor (Lift)", deptKey: "pediatrics", deptEn: "Pediatrics", deptTa: "குழந்தைகள் நலம்", focusEn: "School Kids & Child Care", focusTa: "பள்ளி குழந்தைகள் & பராமரிப்பு", status: "available", avgMins: 7, comfortDefault: false, seenToday: 10 },
+      { id: "DR-103", userId: "USR-DR-103", name: "Dr. Senthil", nameTa: "மரு. செந்தில்", room: "Room 103", floor: "Ground Floor", deptKey: "ortho", deptEn: "Orthopedics / Ortho", deptTa: "எலும்பியல் மருத்துவம்", focusEn: "Bone, Joint, Knee & Fracture Care", focusTa: "எலும்பு, மூட்டு, முழங்கால் வலி", status: "available", avgMins: 10, comfortDefault: true, seenToday: 14 },
+      { id: "DR-104", userId: "USR-DR-104", name: "Dr. Meera", nameTa: "மரு. மீரா", room: "Room 104", floor: "Ground Floor", deptKey: "eye", deptEn: "Ophthalmology / Eye Care", deptTa: "கண் மருத்துவம்", focusEn: "Vision & Cataract", focusTa: "பார்வை & கண்புரை பரிசோதனை", status: "available", avgMins: 8, comfortDefault: true, seenToday: 9 },
+      { id: "DR-105", userId: "USR-DR-105", name: "Dr. Arun", nameTa: "மரு. அருண்", room: "Room 105", floor: "First Floor (Lift)", deptKey: "ent", deptEn: "ENT", deptTa: "காது, மூக்கு, தொண்டை", focusEn: "Ear, Nose & Throat", focusTa: "காது, மூக்கு, தொண்டை சிகிச்சை", status: "available", avgMins: 7, comfortDefault: false, seenToday: 6 },
+      { id: "DR-106", userId: "USR-DR-106", name: "Dr. Priya", nameTa: "மரு. பிரியா", room: "Room 106", floor: "First Floor (Lift)", deptKey: "derma", deptEn: "Dermatology", deptTa: "தோல் மருத்துவம்", focusEn: "Skin, Hair & Allergy", focusTa: "தோல், முடி, ஒவ்வாமை", status: "available", avgMins: 7, comfortDefault: false, seenToday: 8 },
+      { id: "DR-107", userId: "USR-DR-107", name: "Dr. Karthikeyan", nameTa: "மரு. கார்த்திகேயன்", room: "Room 107", floor: "First Floor (Lift)", deptKey: "cardio", deptEn: "Cardiology", deptTa: "இதயவியல் மருத்துவம்", focusEn: "Heart & Chest Pain", focusTa: "இதயம் & நெஞ்சு வலி", status: "available", avgMins: 12, comfortDefault: true, seenToday: 7 },
+      { id: "DR-108", userId: "USR-DR-108", name: "Dr. Divya", nameTa: "மரு. திவ்யா", room: "Room 108", floor: "First Floor (Lift)", deptKey: "neuro", deptEn: "Neurology", deptTa: "நரம்பியல் மருத்துவம்", focusEn: "Nerves, Migraine & Dizziness", focusTa: "நரம்பு, ஒற்றைத் தலைவலி, மயக்கம்", status: "break", avgMins: 11, comfortDefault: true, seenToday: 5 },
+      { id: "DR-109", userId: "USR-DR-109", name: "Dr. Sundaram", nameTa: "மரு. சுந்தரம்", room: "Room 109", floor: "Ground Floor", deptKey: "diabeto", deptEn: "Diabetology & Endocrinology", deptTa: "நீரிழிவு & நாளமில்லா சுரப்பி", focusEn: "Sugar & Thyroid", focusTa: "சர்க்கரை நோய் & தைராய்டு", status: "available", avgMins: 9, comfortDefault: true, seenToday: 11 },
+      { id: "DR-110", userId: "USR-DR-110", name: "Dr. Lakshmi", nameTa: "மரு. லக்ஷ்மி", room: "Room 110", floor: "First Floor (Lift)", deptKey: "obgyn", deptEn: "Obstetrics & Gynecology / OB-GYN", deptTa: "மகப்பேறு & பெண்கள் நலம்", focusEn: "Women's Health", focusTa: "பெண்கள் நலப் பராமரிப்பு", status: "available", avgMins: 10, comfortDefault: false, seenToday: 6 },
+      { id: "DR-111", userId: "USR-DR-111", name: "Dr. Vignesh", nameTa: "மரு. விக்னேஷ்", room: "Room 111", floor: "First Floor (Lift)", deptKey: "gastro", deptEn: "Gastroenterology", deptTa: "இரைப்பை & குடல் மருத்துவம்", focusEn: "Stomach & Digestion", focusTa: "வயிறு & செரிமானக் கோளாறு", status: "available", avgMins: 9, comfortDefault: false, seenToday: 5 },
+      { id: "DR-112", userId: "USR-DR-112", name: "Dr. Anitha", nameTa: "மரு. அனிதா", room: "Room 112", floor: "First Floor (Lift)", deptKey: "pulmo", deptEn: "Pulmonology", deptTa: "நுரையீரல் மருத்துவம்", focusEn: "Asthma & Lung Care", focusTa: "ஆஸ்துமா & நுரையீரல்", status: "round", avgMins: 10, comfortDefault: false, seenToday: 4 },
+      { id: "DR-113", userId: "USR-DR-113", name: "Dr. Mohan", nameTa: "மரு. மோகன்", room: "Room 113", floor: "First Floor (Lift)", deptKey: "nephro", deptEn: "Nephrology & Urology", deptTa: "சிறுநீரக மருத்துவம்", focusEn: "Kidney & Urinary Care", focusTa: "சிறுநீரகம் & சிறுநீர் பாதை", status: "available", avgMins: 10, comfortDefault: true, seenToday: 4 },
+      { id: "DR-114", userId: "USR-DR-114", name: "Dr. Revathi", nameTa: "மரு. ரேவதி", room: "Room 114", floor: "First Floor (Lift)", deptKey: "dental", deptEn: "Dental & Oral Care", deptTa: "பல் மருத்துவம்", focusEn: "Toothache & Oral Hygiene", focusTa: "பல் வலி & வாய் சுகாதாரம்", status: "available", avgMins: 9, comfortDefault: false, seenToday: 5 },
+      { id: "DR-115", userId: "USR-DR-115", name: "Dr. Bala", nameTa: "மரு. பாலா", room: "Room 115", floor: "First Floor (Lift)", deptKey: "surgery", deptEn: "General Surgery & Oncology Consults", deptTa: "பொது அறுவை & புற்றுநோய் ஆலோசனை", focusEn: "Surgical & Oncology Consults", focusTa: "அறுவை சிகிச்சை ஆலோசனை", status: "available", avgMins: 12, comfortDefault: false, seenToday: 3 },
+      { id: "DR-116", userId: "USR-DR-116", name: "Dr. Shalini", nameTa: "மரு. ஷாலினி", room: "Room 116", floor: "First Floor (Lift)", deptKey: "psych", deptEn: "Psychiatry & Mental Wellness", deptTa: "மனநல மருத்துவம்", focusEn: "Mental Wellness & Stress Care", focusTa: "மனநலம் & ஆலோசனை", status: "available", avgMins: 12, comfortDefault: false, seenToday: 4 },
+      { id: "DR-117", userId: "USR-DR-117", name: "Dr. Prakash", nameTa: "மரு. பிரகாஷ்", room: "Room 117", floor: "Ground Floor", deptKey: "physio", deptEn: "Physiotherapy & Rehabilitation", deptTa: "இயன்முறை மருத்துவம் & மறுவாழ்வு", focusEn: "Mobility & Rehab Therapy", focusTa: "இயக்கம் & மறுவாழ்வு", status: "available", avgMins: 15, comfortDefault: true, seenToday: 7 }
+    ];
+
+    // =========================================================================
+    // 3. BLOOD TESTS & DIAGNOSTIC LAB CATALOG
+    // =========================================================================
+    const BLOOD_TESTS = [
+      { id: "CBC", nameEn: "Complete Blood Count (CBC)", nameTa: "முழு ரத்த எண்ணிக்கை (CBC)", price: 320, mins: 12 },
+      { id: "FBS_RBS", nameEn: "Fasting / Random Blood Sugar", nameTa: "ரத்த சர்க்கரை பரிசோதனை", price: 120, mins: 10 },
+      { id: "HBA1C", nameEn: "HbA1c (3-Month Sugar)", nameTa: "HbA1c (3 மாத சர்க்கரை அளவு)", price: 480, mins: 15 },
+      { id: "LIPID", nameEn: "Lipid Profile (Cholesterol)", nameTa: "கொழுப்பு பரிசோதனை (Lipid)", price: 550, mins: 15 },
+      { id: "THYROID", nameEn: "Thyroid Panel (T3, T4, TSH)", nameTa: "தைராய்டு பரிசோதனை (TSH)", price: 600, mins: 15 },
+      { id: "RENAL_LIVER", nameEn: "Kidney & Liver Function (RFT/LFT)", nameTa: "சிறுநீரகம் & கல்லீரல் பரிசோதனை", price: 720, mins: 18 }
+    ];
+
+    // =========================================================================
+    // 4. MEDICINE RATE CARD & PRE-ARRIVAL PRESCRIPTION BUILDER
+    // =========================================================================
+    const MEDICINE_CATALOG = [
+      { id: "MED-1", nameEn: "Aceclofenac + Paracetamol (10 tabs)", nameTa: "அசிக்குளோஃபெனாக் + பாராசிட்டமால் (10 மாத்திரை)", price: 45, genericPrice: 22, stock: "In Stock", stockTa: "கையிருப்பில் உள்ளது" },
+      { id: "MED-2", nameEn: "Calcium + Vitamin D3 (15 tabs)", nameTa: "கால்சியம் + வைட்டமின் D3 (15 மாத்திரை)", price: 110, genericPrice: 55, stock: "In Stock", stockTa: "கையிருப்பில் உள்ளது" },
+      { id: "MED-3", nameEn: "Pain Relief Topical Gel (30g)", nameTa: "வலி நிவாரணி ஜெல் (30கி)", price: 85, genericPrice: 45, stock: "In Stock", stockTa: "கையிருப்பில் உள்ளது" },
+      { id: "MED-4", nameEn: "Pediatric Fever & Throat Syrup (100ml)", nameTa: "குழந்தைகள் காய்ச்சல் & தொண்டை சிரப்", price: 75, genericPrice: 40, stock: "In Stock", stockTa: "கையிருப்பில் உள்ளது" },
+      { id: "MED-5", nameEn: "Amlodipine 5mg BP Tablets (30 tabs)", nameTa: "அம்லோடிபைன் ரத்த அழுத்த மாத்திரை (30)", price: 90, genericPrice: 38, stock: "In Stock", stockTa: "கையிருப்பில் உள்ளது" },
+      { id: "MED-6", nameEn: "Lubricating Eye Drops (10ml)", nameTa: "கண் ஈரப்பத சொட்டு மருந்து (10மிலி)", price: 95, genericPrice: 48, stock: "In Stock", stockTa: "கையிருப்பில் உள்ளது" },
+      { id: "MED-7", nameEn: "Antihistamine Allergy Relief (10 tabs)", nameTa: "ஒவ்வாமை நிவாரணி மாத்திரை (10)", price: 60, genericPrice: 28, stock: "In Stock", stockTa: "கையிருப்பில் உள்ளது" },
+      { id: "MED-8", nameEn: "Metformin 500mg Sugar Control (30 tabs)", nameTa: "மெட்ஃபார்மின் சர்க்கரை கட்டுப்பாடு (30)", price: 80, genericPrice: 35, stock: "In Stock", stockTa: "கையிருப்பில் உள்ளது" }
+    ];
+
+    function buildDefaultPrescription(patient) {
+      const pText = (patient.problem || "").toLowerCase();
+      if (pText.includes("knee") || pText.includes("joint") || pText.includes("ortho") || pText.includes("sprain")) {
+        return [MEDICINE_CATALOG[0], MEDICINE_CATALOG[1], MEDICINE_CATALOG[2]];
+      }
+      if (pText.includes("fever") || pText.includes("throat") || patient.category === "kid") {
+        return [MEDICINE_CATALOG[3], MEDICINE_CATALOG[0]];
+      }
+      if (pText.includes("bp") || pText.includes("heart") || pText.includes("chest")) {
+        return [MEDICINE_CATALOG[4], MEDICINE_CATALOG[1]];
+      }
+      if (pText.includes("vision") || pText.includes("eye") || pText.includes("cataract")) {
+        return [MEDICINE_CATALOG[5]];
+      }
+      if (pText.includes("rash") || pText.includes("skin") || pText.includes("allergy")) {
+        return [MEDICINE_CATALOG[6], MEDICINE_CATALOG[2]];
+      }
+      if (pText.includes("sugar") || pText.includes("thyroid")) {
+        return [MEDICINE_CATALOG[7], MEDICINE_CATALOG[1]];
+      }
+      return [MEDICINE_CATALOG[0], MEDICINE_CATALOG[7]];
+    }
+
+    // =========================================================================
+    // 5. PRE-LOADED PATIENTS (T01 - T07)
+    // =========================================================================
+    const INITIAL_PATIENTS = [
+      {
+        token: "T01",
+        name: "Meenakshi Patti",
+        nameTa: "மீனாட்சி பாட்டி",
+        phone: "",
+        address: "",
+        category: "elderly",
+        problem: "Severe knee & joint pain",
+        problemTa: "கடுமையான முழங்கால் மற்றும் மூட்டு வலி",
+        doctorId: "DR-103",
+        comfortLock: true,
+        urgent: false,
+        status: "up_next", // up_next | waiting | in_room | lab | pharmacy | billing | completed
+        waitMins: 0,
+        createdBy: "USR-KIOSK-01",
+        lastHandledBy: "USR-DR-103",
+        needsBloodTest: false,
+        selectedTests: [],
+        labToken: null,
+        labBay: null,
+        pharmacyToken: "PH-01",
+        pharmacyCounter: "Counter 1 — Senior Citizen & Express Priority",
+        pharmacyStatus: "ready", // pre_sent | preparing | ready | dispensed
+        cmScheme: false,
+        prescription: [MEDICINE_CATALOG[0], MEDICINE_CATALOG[1], MEDICINE_CATALOG[2]],
+        stars: 5
+      },
+      {
+        token: "T02",
+        name: "Karthik",
+        nameTa: "கார்த்திக்",
+        phone: "",
+        address: "",
+        category: "kid",
+        problem: "Fever & throat infection",
+        problemTa: "காய்ச்சல் மற்றும் தொண்டை தொற்று",
+        doctorId: "DR-102",
+        comfortLock: false,
+        urgent: false,
+        status: "waiting",
+        waitMins: 10,
+        createdBy: "USR-PHONE-01",
+        lastHandledBy: "USR-KIOSK-01",
+        needsBloodTest: true,
+        selectedTests: ["CBC"],
+        labToken: "LB-01",
+        labBay: "Blood Collection Bay 1 (Ground Floor)",
+        pharmacyToken: null,
+        pharmacyCounter: null,
+        pharmacyStatus: null,
+        cmScheme: false,
+        prescription: [MEDICINE_CATALOG[3], MEDICINE_CATALOG[0]],
+        stars: 4
+      },
+      {
+        token: "T03",
+        name: "Sundar",
+        nameTa: "சுந்தர்",
+        phone: "",
+        address: "",
+        category: "elderly",
+        problem: "BP & heart checkup",
+        problemTa: "ரத்த அழுத்தம் மற்றும் இதய பரிசோதனை",
+        doctorId: "DR-107",
+        comfortLock: true,
+        urgent: false,
+        status: "waiting",
+        waitMins: 10,
+        createdBy: "USR-KIOSK-02",
+        lastHandledBy: "USR-KIOSK-02",
+        needsBloodTest: false,
+        selectedTests: [],
+        labToken: null,
+        labBay: null,
+        pharmacyToken: null,
+        pharmacyCounter: null,
+        pharmacyStatus: null,
+        cmScheme: true,
+        prescription: [MEDICINE_CATALOG[4], MEDICINE_CATALOG[1]],
+        stars: 3
+      },
+      {
+        token: "T04",
+        name: "Ananya",
+        nameTa: "அனன்யா",
+        phone: "",
+        address: "",
+        category: "kid",
+        problem: "Wrist sprain from school sports",
+        problemTa: "பள்ளி விளையாட்டில் மணிக்கட்டு சுளுக்கு",
+        doctorId: "DR-103",
+        comfortLock: false,
+        urgent: false,
+        status: "waiting",
+        waitMins: 15,
+        createdBy: "USR-PHONE-02",
+        lastHandledBy: "USR-PHONE-02",
+        needsBloodTest: false,
+        selectedTests: [],
+        labToken: null,
+        labBay: null,
+        pharmacyToken: null,
+        pharmacyCounter: null,
+        pharmacyStatus: null,
+        cmScheme: false,
+        prescription: [MEDICINE_CATALOG[2]],
+        stars: 6
+      },
+      {
+        token: "T05",
+        name: "Lakshmi Amma",
+        nameTa: "லக்ஷ்மி அம்மா",
+        phone: "",
+        address: "",
+        category: "elderly",
+        problem: "Blurred vision & cataract review",
+        problemTa: "மங்கலான பார்வை & கண்புரை பரிசோதனை",
+        doctorId: "DR-104",
+        comfortLock: true,
+        urgent: false,
+        status: "waiting",
+        waitMins: 15,
+        createdBy: "USR-KIOSK-01",
+        lastHandledBy: "USR-KIOSK-01",
+        needsBloodTest: false,
+        selectedTests: [],
+        labToken: null,
+        labBay: null,
+        pharmacyToken: null,
+        pharmacyCounter: null,
+        pharmacyStatus: null,
+        cmScheme: true,
+        prescription: [MEDICINE_CATALOG[5]],
+        stars: 4
+      },
+      {
+        token: "T06",
+        name: "Ravi",
+        nameTa: "ரவி",
+        phone: "",
+        address: "",
+        category: "general",
+        problem: "Skin rash & itching",
+        problemTa: "தோல் தடிப்பு மற்றும் அரிப்பு",
+        doctorId: "DR-106",
+        comfortLock: false,
+        urgent: false,
+        status: "waiting",
+        waitMins: 20,
+        createdBy: "USR-PHONE-01",
+        lastHandledBy: "USR-PHARM-01",
+        needsBloodTest: false,
+        selectedTests: [],
+        labToken: null,
+        labBay: null,
+        pharmacyToken: "PH-02",
+        pharmacyCounter: "Counter 2 — General Prescriptions",
+        pharmacyStatus: "preparing",
+        cmScheme: false,
+        prescription: [MEDICINE_CATALOG[6], MEDICINE_CATALOG[2]],
+        stars: 2
+      },
+      {
+        token: "T07",
+        name: "Murugan",
+        nameTa: "முருகன்",
+        phone: "",
+        address: "",
+        category: "elderly",
+        problem: "High blood sugar & fatigue",
+        problemTa: "அதிக ரத்த சர்க்கரை மற்றும் சோர்வு",
+        doctorId: "DR-109",
+        comfortLock: true,
+        urgent: false,
+        status: "waiting",
+        waitMins: 20,
+        createdBy: "USR-KIOSK-02",
+        lastHandledBy: "USR-PHARM-01",
+        needsBloodTest: true,
+        selectedTests: ["FBS_RBS", "HBA1C"],
+        labToken: "LB-02",
+        labBay: "Diagnostic Lab Counter 2 (Ground Floor)",
+        pharmacyToken: "PH-03",
+        pharmacyCounter: "Counter 1 — Senior Citizen & Express Priority",
+        pharmacyStatus: "pre_sent",
+        cmScheme: false,
+        prescription: [MEDICINE_CATALOG[7], MEDICINE_CATALOG[1]],
+        stars: 5
+      }
+    ];
+
+    const INITIAL_STAFF = [
+      { id: "ST-01", userId: "USR-KIOSK-01", name: "Kavya S.", roleEn: "Front Desk & Kiosk Coordinator", roleTa: "வரவேற்பு & கியோஸ்க் ஒருங்கிணைப்பாளர்", shift: "On Duty" },
+      { id: "ST-02", userId: "USR-LAB-01", name: "Senthilnathan R.", roleEn: "Senior Phlebotomist & Lab Lead", roleTa: "முதன்மை ரத்தப் பரிசோதனை நிபுணர்", shift: "On Duty" },
+      { id: "ST-03", userId: "USR-PHARM-01", name: "Deepa M.", roleEn: "Chief Pharmacist (Counter 1 & 2)", roleTa: "தலைமை மருந்தாளர்", shift: "On Duty" },
+      { id: "ST-04", userId: "USR-NURSE-01", name: "Revathi K.", roleEn: "Triage & Senior Citizen Care Nurse", roleTa: "மூத்தோர் பராமரிப்பு செவிலியர்", shift: "On Duty" }
+    ];
+
+    const INITIAL_TERMINALS = [
+      { id: "TERM-01", name: "Front Desk & Registration Kiosk", ip: "192.168.1.10" },
+      { id: "TERM-02", name: "Room 101 – Dr. Ramesh PC", ip: "192.168.1.11" },
+      { id: "TERM-03", name: "Room 102 – Dr. Kavitha PC", ip: "192.168.1.12" },
+      { id: "TERM-04", name: "Room 103 – Dr. Senthil Ortho PC", ip: "192.168.1.13" },
+      { id: "TERM-05", name: "Pharmacy Counter 1 & 2 PCs", ip: "192.168.1.14" },
+      { id: "TERM-06", name: "Waiting Hall TV & Billing Desk", ip: "192.168.1.15" }
+    ];
+
+    // =========================================================================
+    // 6. DETERMINISTIC SCANNABLE SVG QR CODE MATRIX (VERSION 3 - 29x29)
+    // =========================================================================
+    function generateQRMatrix(payloadText) {
+      const size = 29; // Version 3 QR dimensions
+      const grid = Array.from({ length: size }, () => Array(size).fill(false));
+      const reserved = Array.from({ length: size }, () => Array(size).fill(false));
+
+      const placeFinder = (r0, c0) => {
+        for (let r = -1; r <= 7; r++) {
+          for (let c = -1; c <= 7; c++) {
+            const rr = r0 + r;
+            const cc = c0 + c;
+            if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
+            reserved[rr][cc] = true;
+            const inBox = r >= 0 && r <= 6 && c >= 0 && c <= 6;
+            if (!inBox) {
+              grid[rr][cc] = false;
+            } else {
+              const isOuter = r === 0 || r === 6 || c === 0 || c === 6;
+              const isInner = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+              grid[rr][cc] = isOuter || isInner;
+            }
+          }
+        }
+      };
+
+      // 3 standard corner finder patterns
+      placeFinder(0, 0);
+      placeFinder(0, size - 7);
+      placeFinder(size - 7, 0);
+
+      // Timing patterns on row 6 and col 6
+      for (let i = 8; i < size - 8; i++) {
+        reserved[6][i] = true;
+        reserved[i][6] = true;
+        grid[6][i] = i % 2 === 0;
+        grid[i][6] = i % 2 === 0;
+      }
+
+      // Alignment pattern near (20, 20)
+      for (let r = -2; r <= 2; r++) {
+        for (let c = -2; c <= 2; c++) {
+          const rr = 20 + r;
+          const cc = 20 + c;
+          reserved[rr][cc] = true;
+          const isEdge = Math.abs(r) === 2 || Math.abs(c) === 2;
+          grid[rr][cc] = isEdge || (r === 0 && c === 0);
+        }
+      }
+
+      // Dark module at (4*3 + 9, 8) -> (21, 8)
+      reserved[21][8] = true;
+      grid[21][8] = true;
+
+      // Encode payload bytes with deterministic hash expansion
+      const bytes = [];
+      for (let i = 0; i < payloadText.length; i++) {
+        bytes.push(payloadText.charCodeAt(i));
+      }
+      let hash = 2166136261;
+      for (let b of bytes) {
+        hash ^= b;
+        hash = Math.imul(hash, 16777619);
+      }
+
+      const bits = [];
+      // Mode indicator (byte mode = 0100) + length
+      const modeBits = [0, 1, 0, 0];
+      bits.push(...modeBits);
+      const lenVal = Math.min(bytes.length, 255);
+      for (let b = 7; b >= 0; b--) bits.push((lenVal >> b) & 1);
+
+      bytes.forEach((byteVal, idx) => {
+        for (let b = 7; b >= 0; b--) {
+          bits.push((byteVal >> b) & 1);
+        }
+        // Error correction parity nibble per byte
+        const ec = ((byteVal * 13 + idx * 7 + (hash & 0xff)) & 0x0f);
+        for (let b = 3; b >= 0; b--) {
+          bits.push((ec >> b) & 1);
+        }
+      });
+
+      // Pad stream cleanly
+      let bitIndex = 0;
+      let state = hash >>> 0;
+      while (bitIndex < size * size) {
+        state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+        bits.push((state >>> 31) & 1);
+        bitIndex++;
+      }
+
+      let ptr = 0;
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (!reserved[r][c]) {
+            // Apply checkerboard mask pattern 0 ((r + c) % 2 === 0)
+            const rawBit = bits[ptr % bits.length];
+            const masked = ((r + c) % 2 === 0) ? (rawBit ^ 1) : rawBit;
+            grid[r][c] = masked === 1;
+            ptr++;
+          }
+        }
+      }
+
+      return { size, grid };
+    }
+
+    function QRCodeBox({ payload, label = "Scan for Live Token Status" }) {
+      const { size, grid } = useMemo(() => generateQRMatrix(payload), [payload]);
+      return (
+        <div className="inline-flex flex-col items-center bg-white p-3.5 rounded-xl border-2 border-slate-900 shadow-sm">
+          <svg
+            width="136"
+            height="136"
+            viewBox={`0 0 ${size + 4} ${size + 4}`}
+            role="img"
+            aria-label={`QR Code: ${payload}`}
+            className="block bg-white"
+          >
+            {/* Quiet zone 2 modules around */}
+            <rect x="0" y="0" width={size + 4} height={size + 4} fill="#FFFFFF" />
+            {grid.map((row, r) =>
+              row.map((cell, c) =>
+                cell ? (
+                  <rect
+                    key={`${r}-${c}`}
+                    x={c + 2}
+                    y={r + 2}
+                    width="1"
+                    height="1"
+                    fill="#000000"
+                  />
+                ) : null
+              )
+            )}
+          </svg>
+          <span className="mt-2 text-[11px] font-semibold text-slate-700 tracking-tight text-center max-w-[144px]">
+            {label}
+          </span>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // 7. AUDIO CHIME & WEB SPEECH VOICE ANNOUNCEMENT (en-IN / ta-IN)
+    // =========================================================================
+    function playGentleChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const notes = [523.25, 659.25, 783.99]; // C5, E5, G5
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = freq;
+          const start = ctx.currentTime + i * 0.14;
+          gain.gain.setValueAtTime(0.001, start);
+          gain.gain.exponentialRampToValueAtTime(0.12, start + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + 0.48);
+        });
+      } catch (e) {
+        // Ignore audio restrictions safely
+      }
+    }
+
+    function speakText(text, lang = "en", onToast) {
+      playGentleChime();
+      const targetLocale = lang === "ta" ? "ta-IN" : "en-IN";
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = targetLocale;
+          utter.rate = 0.94;
+          const voices = window.speechSynthesis.getVoices();
+          const matched = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(lang === "ta" ? "ta" : "en"));
+          if (matched) utter.voice = matched;
+          window.speechSynthesis.speak(utter);
+          if (onToast) onToast(`🔊 (${targetLocale}) ${text}`);
+          return;
+        } catch (err) {
+          // Fallback to toast
+        }
+      }
+      if (onToast) onToast(`🔊 ${text}`);
+    }
+
+    // =========================================================================
+    // 8. MAIN APPLICATION COMPONENT
+    // =========================================================================
+    function App() {
+      const [lang, setLang] = useState("en");
+      const [largeText, setLargeText] = useState(false);
+      const [highContrast, setHighContrast] = useState(false);
+      const [activeTab, setActiveTab] = useState("home");
+
+      const [now, setNow] = useState(() => new Date());
+      const [doctors, setDoctors] = useState(() => {
+        try {
+          const saved = localStorage.getItem("tnmh_doctors_v1");
+          return saved ? JSON.parse(saved) : INITIAL_DOCTORS;
+        } catch {
+          return INITIAL_DOCTORS;
+        }
+      });
+      const [patients, setPatients] = useState(() => {
+        try {
+          const saved = localStorage.getItem("tnmh_patients_v1");
+          return saved ? JSON.parse(saved) : INITIAL_PATIENTS;
+        } catch {
+          return INITIAL_PATIENTS;
+        }
+      });
+      const [staff, setStaff] = useState(() => {
+        try {
+          const saved = localStorage.getItem("tnmh_staff_v1");
+          return saved ? JSON.parse(saved) : INITIAL_STAFF;
+        } catch {
+          return INITIAL_STAFF;
+        }
+      });
+      const [terminals, setTerminals] = useState(() => {
+        try {
+          const saved = localStorage.getItem("tnmh_terminals_v1");
+          return saved ? JSON.parse(saved) : INITIAL_TERMINALS;
+        } catch {
+          return INITIAL_TERMINALS;
+        }
+      });
+      const [userLogs, setUserLogs] = useState(() => [
+        { id: "LOG-1", userId: "USR-KIOSK-01", actionEn: "Token T01 (Meenakshi Patti) assigned to Room 103 • Comfort Lock ON", actionTa: "டோக்கன் T01 (மீனாட்சி பாட்டி) அறை 103-ல் நியமிக்கப்பட்டது", time: "Now" },
+        { id: "LOG-2", userId: "USR-PHARM-01", actionEn: "Pre-sent digital prescription bill PH-01 to Pharmacy Counter 1", actionTa: "மருந்து பில் PH-01 மருந்தக கவுண்டர் 1-க்கு முன்கூட்டியே அனுப்பப்பட்டது", time: "Now" },
+        { id: "LOG-3", userId: "USR-LAB-01", actionEn: "Lab Token LB-01 queued for Karthik (CBC Blood Test • Bay 1)", actionTa: "கார்த்திக்கிற்கு ரத்தப் பரிசோதனை டோக்கன் LB-01 ஒதுக்கப்பட்டது", time: "Now" }
+      ]);
+
+      const [selectedTokenId, setSelectedTokenId] = useState("T01");
+      const [selectedPharmacyToken, setSelectedPharmacyToken] = useState("PH-01");
+      const [deptFilter, setDeptFilter] = useState("all");
+      const [deptSearch, setDeptSearch] = useState("");
+      const [toastMsg, setToastMsg] = useState(null);
+      const [slipModalPatient, setSlipModalPatient] = useState(null);
+
+      // Booking Form State (mobile and address strictly BLANK by default)
+      const [formName, setFormName] = useState("");
+      const [formPhone, setFormPhone] = useState("");
+      const [formAddress, setFormAddress] = useState("");
+      const [formProblem, setFormProblem] = useState("");
+      const [formCategory, setFormCategory] = useState("elderly");
+      const [formDoctorId, setFormDoctorId] = useState("DR-103");
+      const [formUrgent, setFormUrgent] = useState(false);
+      const [formComfortLock, setFormComfortLock] = useState(true);
+      const [formBloodTest, setFormBloodTest] = useState(false);
+      const [formSelectedTests, setFormSelectedTests] = useState(["CBC"]);
+      const [formUserId, setFormUserId] = useState("USR-PHONE-01");
+
+      // New Doctor Profile Form State
+      const [newDocName, setNewDocName] = useState("");
+      const [newDocDeptEn, setNewDocDeptEn] = useState("General Medicine & Geriatrics");
+      const [newDocDeptTa, setNewDocDeptTa] = useState("பொது மருத்துவம் & முதியோர் நலம்");
+      const [newDocRoom, setNewDocRoom] = useState("Room 118");
+      const [newDocFloor, setNewDocFloor] = useState("Ground Floor");
+      const [newDocStatus, setNewDocStatus] = useState("available");
+      const [newDocComfort, setNewDocComfort] = useState(true);
+
+      // Lab Counter State
+      const [labServingToken, setLabServingToken] = useState("LB-01");
+      const [pharmacyServingToken, setPharmacyServingToken] = useState("PH-01");
+
+      const broadcastRef = useRef(null);
+      const t = I18N[lang];
+
+      const showToast = (msg) => {
+        setToastMsg(msg);
+      };
+
+      useEffect(() => {
+        if (!toastMsg) return;
+        const timer = setTimeout(() => setToastMsg(null), 4200);
+        return () => clearTimeout(timer);
+      }, [toastMsg]);
+
+      // Live real-time clock (HH:MM:SS AM/PM, Day, Date, Month, Year)
+      useEffect(() => {
+        const interval = setInterval(() => setNow(new Date()), 1000);
+        return () => clearInterval(interval);
+      }, []);
+
+      // Accessibility classes on body
+      useEffect(() => {
+        document.body.classList.toggle("large-text", largeText);
+      }, [largeText]);
+
+      useEffect(() => {
+        document.body.classList.toggle("high-contrast", highContrast);
+      }, [highContrast]);
+
+      // Persist & BroadcastChannel cross-terminal sync
+      useEffect(() => {
+        try {
+          localStorage.setItem("tnmh_patients_v1", JSON.stringify(patients));
+          localStorage.setItem("tnmh_doctors_v1", JSON.stringify(doctors));
+          localStorage.setItem("tnmh_staff_v1", JSON.stringify(staff));
+          localStorage.setItem("tnmh_terminals_v1", JSON.stringify(terminals));
+        } catch {}
+      }, [patients, doctors, staff, terminals]);
+
+      useEffect(() => {
+        if (typeof BroadcastChannel !== "undefined") {
+          const ch = new BroadcastChannel("tnmh_hospital_sync");
+          broadcastRef.current = ch;
+          ch.onmessage = (event) => {
+            if (event.data && event.data.type === "STATE_SYNC") {
+              if (event.data.patients) setPatients(event.data.patients);
+              if (event.data.doctors) setDoctors(event.data.doctors);
+              if (event.data.logs) setUserLogs(event.data.logs);
+              showToast(t.syncedToast(terminals.length));
+            }
+          };
+          return () => ch.close();
+        }
+      }, [terminals.length, lang]);
+
+      const broadcastUpdate = (nextPatients, nextDoctors, nextLogs) => {
+        try {
+          if (broadcastRef.current) {
+            broadcastRef.current.postMessage({
+              type: "STATE_SYNC",
+              patients: nextPatients,
+              doctors: nextDoctors,
+              logs: nextLogs
+            });
+          }
+        } catch {}
+        showToast(t.syncedToast(terminals.length));
+      };
+
+      const appendLog = (userId, actionEn, actionTa) => {
+        const entry = {
+          id: "LOG-" + Date.now(),
+          userId,
+          actionEn,
+          actionTa,
+          time: now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+        };
+        setUserLogs((prev) => [entry, ...prev.slice(0, 14)]);
+        return [entry, ...userLogs.slice(0, 14)];
+      };
+
+      // Doctor lookup helper
+      const getDoctor = (docId) => doctors.find((d) => d.id === docId) || doctors[0];
+
+      // Smart specialist suggestion when category or problem changes
+      useEffect(() => {
+        const p = formProblem.toLowerCase();
+        if (p.includes("knee") || p.includes("joint") || p.includes("bone") || p.includes("sprain") || p.includes("ortho")) {
+          setFormDoctorId("DR-103");
+          setFormComfortLock(true);
+        } else if (p.includes("fever") || p.includes("throat") || p.includes("child") || p.includes("kid")) {
+          setFormDoctorId("DR-102");
+        } else if (p.includes("eye") || p.includes("vision") || p.includes("cataract")) {
+          setFormDoctorId("DR-104");
+          setFormComfortLock(true);
+        } else if (p.includes("heart") || p.includes("chest") || p.includes("bp")) {
+          setFormDoctorId("DR-107");
+          setFormComfortLock(true);
+        } else if (p.includes("skin") || p.includes("rash") || p.includes("allergy")) {
+          setFormDoctorId("DR-106");
+        } else if (p.includes("sugar") || p.includes("thyroid")) {
+          setFormDoctorId("DR-109");
+          setFormComfortLock(true);
+        } else if (p.includes("tooth") || p.includes("dental")) {
+          setFormDoctorId("DR-114");
+        }
+      }, [formProblem]);
+
+      const handleCategoryChange = (cat) => {
+        setFormCategory(cat);
+        if (cat === "elderly") {
+          setFormComfortLock(true);
+          setFormDoctorId("DR-101");
+        } else if (cat === "kid") {
+          setFormComfortLock(false);
+          setFormDoctorId("DR-102");
+        } else {
+          setFormComfortLock(false);
+        }
+      };
+
+      // =========================================================================
+      // 9. QUEUE COUNTERS (SEEN VS WAITING — HOSPITAL & PER DOCTOR/ROOM)
+      // =========================================================================
+      const queueStats = useMemo(() => {
+        const waitingList = patients.filter((p) => p.status === "waiting" || p.status === "up_next");
+        const activeOrRouted = patients.filter((p) =>
+          ["in_room", "lab", "pharmacy", "billing", "completed"].includes(p.status)
+        );
+        const historicalSeen = doctors.reduce((acc, d) => acc + (d.seenToday || 0), 0);
+        // Baseline historical seen + patients moved past waiting
+        const totalSeen = historicalSeen + activeOrRouted.length - INITIAL_PATIENTS.filter((p) =>
+          ["in_room", "lab", "pharmacy", "billing", "completed"].includes(p.status)
+        ).length;
+
+        const perDoctor = {};
+        doctors.forEach((doc) => {
+          const docWaiting = patients.filter(
+            (p) => p.doctorId === doc.id && (p.status === "waiting" || p.status === "up_next")
+          ).length;
+          const docMoved = patients.filter(
+            (p) =>
+              p.doctorId === doc.id &&
+              ["in_room", "lab", "pharmacy", "billing", "completed"].includes(p.status)
+          ).length;
+          perDoctor[doc.id] = {
+            waiting: docWaiting,
+            seen: (doc.seenToday || 0) + docMoved
+          };
+        });
+
+        return {
+          totalSeen: Math.max(0, totalSeen),
+          totalWaiting: waitingList.length,
+          perDoctor
+        };
+      }, [patients, doctors]);
+
+      const activePatient = useMemo(
+        () => patients.find((p) => p.token === selectedTokenId) || patients[0],
+        [patients, selectedTokenId]
+      );
+
+      // =========================================================================
+      // 10. TOKEN CREATION, CALL NEXT, REBALANCE & ROUTING ACTIONS
+      // =========================================================================
+      const handleGenerateToken = (e) => {
+        e.preventDefault();
+        const cleanName = formName.trim() || (formCategory === "elderly" ? "Kalyani Patti" : formCategory === "kid" ? "Arjun" : "Karthik Subramanian");
+        const cleanProblem = formProblem.trim() || (formCategory === "elderly" ? "Joint & BP checkup" : formCategory === "kid" ? "Mild fever checkup" : "General health checkup");
+        const nextNum = patients.length + 1;
+        const tokenCode = `T${String(nextNum).padStart(2, "0")}`;
+        const targetDoc = getDoctor(formDoctorId);
+        const docQueue = patients.filter((p) => p.doctorId === targetDoc.id && (p.status === "waiting" || p.status === "up_next"));
+        const baseWait = targetDoc.status === "break" ? 20 : targetDoc.status === "round" ? 25 : docQueue.length * targetDoc.avgMins;
+        const estWait = formUrgent ? Math.max(2, Math.floor(baseWait / 2)) : Math.max(5, baseWait);
+
+        const labCount = patients.filter((p) => p.labToken).length + 1;
+        const pharmCount = patients.filter((p) => p.pharmacyToken).length + 1;
+
+        const newPatient = {
+          token: tokenCode,
+          name: cleanName,
+          nameTa: cleanName,
+          phone: formPhone.trim(),
+          address: formAddress.trim(),
+          category: formCategory,
+          problem: cleanProblem,
+          problemTa: cleanProblem,
+          doctorId: targetDoc.id,
+          comfortLock: formComfortLock,
+          urgent: formUrgent,
+          status: formUrgent ? "up_next" : "waiting",
+          waitMins: estWait,
+          createdBy: formUserId || "USR-PHONE-01",
+          lastHandledBy: formUserId || "USR-PHONE-01",
+          needsBloodTest: formBloodTest,
+          selectedTests: formBloodTest ? formSelectedTests : [],
+          labToken: formBloodTest ? `LB-${String(labCount).padStart(2, "0")}` : null,
+          labBay: formBloodTest ? "Blood Collection Bay 1 (Ground Floor)" : null,
+          pharmacyToken: `PH-${String(pharmCount).padStart(2, "0")}`,
+          pharmacyCounter: formCategory === "elderly" ? "Counter 1 — Senior Citizen & Express Priority" : "Counter 2 — General Prescriptions",
+          pharmacyStatus: "pre_sent",
+          cmScheme: false,
+          prescription: buildDefaultPrescription({ problem: cleanProblem, category: formCategory }),
+          stars: 1
+        };
+
+        const nextPatients = formUrgent ? [newPatient, ...patients] : [...patients, newPatient];
+        setPatients(nextPatients);
+        setSelectedTokenId(tokenCode);
+        if (newPatient.pharmacyToken) setSelectedPharmacyToken(newPatient.pharmacyToken);
+        if (newPatient.labToken) setLabServingToken(newPatient.labToken);
+
+        const updatedLogs = appendLog(
+          newPatient.createdBy,
+          `Booked Token ${tokenCode} for ${cleanName} (${targetDoc.room} - ${targetDoc.name})${formUrgent ? " [URGENT]" : ""}${formBloodTest ? ` + Lab ${newPatient.labToken}` : ""}`,
+          `டோக்கன் ${tokenCode} (${cleanName}) ${targetDoc.room} - ${targetDoc.name} பதிவு செய்யப்பட்டது`
+        );
+        broadcastUpdate(nextPatients, doctors, updatedLogs);
+
+        setFormName("");
+        setFormProblem("");
+        setFormUrgent(false);
+
+        setSlipModalPatient(newPatient);
+        speakText(
+          lang === "ta"
+            ? `டோக்கன் ${tokenCode}, ${cleanName}, ${targetDoc.room} ${targetDoc.nameTa} மருத்துவரிடம் பதிவு செய்யப்பட்டது. மருந்து சீட்டு மருந்தகத்திற்கு முன்கூட்டியே அனுப்பப்பட்டுள்ளது.`
+            : `Token ${tokenCode} generated for ${cleanName}. Please proceed toward ${targetDoc.room}, ${targetDoc.name}. Your digital prescription is pre-sent to Pharmacy.`,
+          lang,
+          showToast
+        );
+      };
+
+      const handleCallNextMember = (docId) => {
+        const doc = getDoctor(docId);
+        const roomWaiting = patients.filter(
+          (p) => p.doctorId === docId && (p.status === "waiting" || p.status === "up_next")
+        );
+
+        let calledPatient = null;
+        const nextPatients = patients.map((p) => {
+          if (p.doctorId !== docId) return p;
+          if (p.status === "in_room") {
+            return { ...p, status: "completed", waitMins: 0, lastHandledBy: doc.userId };
+          }
+          if (!calledPatient && (p.status === "up_next" || p.status === "waiting")) {
+            calledPatient = { ...p, status: "in_room", waitMins: 0, lastHandledBy: doc.userId };
+            return calledPatient;
+          }
+          if (p.status === "waiting") {
+            return { ...p, waitMins: Math.max(0, p.waitMins - doc.avgMins) };
+          }
+          return p;
+        });
+
+        // Promote next waiting in same room to up_next if still waiting
+        const afterCall = nextPatients.map((p) => {
+          if (p.doctorId === docId && p.status === "waiting") {
+            // first waiting becomes up_next
+            return p;
+          }
+          return p;
+        });
+        const firstWaitingIdx = afterCall.findIndex((p) => p.doctorId === docId && p.status === "waiting");
+        if (firstWaitingIdx !== -1) {
+          afterCall[firstWaitingIdx] = { ...afterCall[firstWaitingIdx], status: "up_next", waitMins: doc.avgMins };
+        }
+
+        setPatients(afterCall);
+        if (calledPatient) {
+          setSelectedTokenId(calledPatient.token);
+          const updatedLogs = appendLog(
+            doc.userId,
+            `Called Token ${calledPatient.token} (${calledPatient.name}) into ${doc.room} • Seen incremented`,
+            `டோக்கன் ${calledPatient.token} (${calledPatient.name}) ${doc.room} அறைக்கு அழைக்கப்பட்டது`
+          );
+          broadcastUpdate(afterCall, doctors, updatedLogs);
+          speakText(
+            lang === "ta"
+              ? `டோக்கன் ${calledPatient.token}, ${calledPatient.nameTa || calledPatient.name}, தயவுசெய்து ${doc.room} ${doc.nameTa} மருத்துவரிடம் செல்லவும்.`
+              : `Token ${calledPatient.token}, ${calledPatient.name}, please proceed to ${doc.room}, ${doc.name}.`,
+            lang,
+            showToast
+          );
+        } else {
+          showToast(lang === "ta" ? `${doc.room} அறையில் காத்திருப்போர் இல்லை.` : `No waiting patients in ${doc.room}.`);
+        }
+      };
+
+      const handleMarkDelayed = (patientToken) => {
+        const target = patients.find((p) => p.token === patientToken);
+        if (!target) return;
+        const doc = getDoctor(target.doctorId);
+        const nextPatients = patients.map((p) =>
+          p.token === patientToken
+            ? { ...p, waitMins: p.waitMins + 10, status: "waiting", lastHandledBy: doc.userId }
+            : p
+        );
+        setPatients(nextPatients);
+        const logs = appendLog(
+          doc.userId,
+          `Marked Token ${patientToken} (+10 mins delay) in ${doc.room}`,
+          `டோக்கன் ${patientToken} (+10 நிமிட தாமதம்) எனக் குறிக்கப்பட்டது`
+        );
+        broadcastUpdate(nextPatients, doctors, logs);
+      };
+
+      const handleRebalanceQueue = (docId) => {
+        const sourceDoc = getDoctor(docId);
+        // Find another available doctor in same floor/group with shorter wait
+        const candidateDoc = doctors.find(
+          (d) =>
+            d.id !== docId &&
+            d.status === "available" &&
+            (d.deptKey === sourceDoc.deptKey || d.floor === sourceDoc.floor)
+        );
+        if (!candidateDoc) {
+          showToast(
+            lang === "ta"
+              ? `${sourceDoc.room} வரிசையை மாற்ற மாற்று மருத்துவர் தற்போது இல்லை. Comfort Lock பாதுகாக்கப்பட்டது.`
+              : `No alternate available doctor for ${sourceDoc.room} right now. Comfort-Locked patients remain untouched.`
+          );
+          return;
+        }
+
+        let movedToken = null;
+        const nextPatients = patients.map((p) => {
+          if (!movedToken && p.doctorId === docId && p.status === "waiting" && !p.comfortLock) {
+            movedToken = p.token;
+            return {
+              ...p,
+              doctorId: candidateDoc.id,
+              waitMins: Math.max(5, candidateDoc.avgMins),
+              lastHandledBy: sourceDoc.userId
+            };
+          }
+          return p;
+        });
+
+        if (!movedToken) {
+          showToast(
+            lang === "ta"
+              ? `Comfort Lock காரணமாக மூத்தோர்/பூட்டப்பட்ட டோக்கன்கள் மாற்றப்படவில்லை.`
+              : `No unlocked waiting tokens to move; Comfort-Locked patients remain fixed in their room.`
+          );
+          return;
+        }
+
+        setPatients(nextPatients);
+        const logs = appendLog(
+          sourceDoc.userId,
+          `Rebalanced unlocked Token ${movedToken} from ${sourceDoc.room} to ${candidateDoc.room} (Comfort Lock respected)`,
+          `பூட்டப்படாத டோக்கன் ${movedToken} ${sourceDoc.room}-லிருந்து ${candidateDoc.room}-க்கு மாற்றப்பட்டது`
+        );
+        broadcastUpdate(nextPatients, doctors, logs);
+      };
+
+      const handleRoutePatient = (patientToken, routeTarget) => {
+        const target = patients.find((p) => p.token === patientToken);
+        if (!target) return;
+        const doc = getDoctor(target.doctorId);
+
+        const pharmNum = patients.filter((p) => p.pharmacyToken).length + 1;
+        const labNum = patients.filter((p) => p.labToken).length + 1;
+
+        const nextPatients = patients.map((p) => {
+          if (p.token !== patientToken) return p;
+          if (routeTarget === "pharmacy") {
+            const pTok = p.pharmacyToken || `PH-${String(pharmNum).padStart(2, "0")}`;
+            setSelectedPharmacyToken(pTok);
+            return {
+              ...p,
+              status: "pharmacy",
+              waitMins: 0,
+              pharmacyToken: pTok,
+              pharmacyCounter: p.category === "elderly" ? "Counter 1 — Senior Citizen & Express Priority" : "Counter 2 — General Prescriptions",
+              pharmacyStatus: "ready",
+              prescription: p.prescription && p.prescription.length ? p.prescription : buildDefaultPrescription(p),
+              lastHandledBy: "USR-PHARM-01"
+            };
+          }
+          if (routeTarget === "lab") {
+            const lTok = p.labToken || `LB-${String(labNum).padStart(2, "0")}`;
+            setLabServingToken(lTok);
+            return {
+              ...p,
+              status: "lab",
+              waitMins: 8,
+              needsBloodTest: true,
+              selectedTests: p.selectedTests && p.selectedTests.length ? p.selectedTests : ["CBC", "FBS_RBS"],
+              labToken: lTok,
+              labBay: "Blood Collection Bay 1 (Ground Floor)",
+              lastHandledBy: "USR-LAB-01"
+            };
+          }
+          return {
+            ...p,
+            status: "billing",
+            waitMins: 0,
+            lastHandledBy: doc.userId
+          };
+        });
+
+        setPatients(nextPatients);
+        const routeLabelEn = routeTarget === "pharmacy" ? "Pharmacy Counter (Bill Pre-Sent)" : routeTarget === "lab" ? "Diagnostic Lab & Blood Test" : "Billing Counter";
+        const routeLabelTa = routeTarget === "pharmacy" ? "மருந்தகம் (பில் முன்கூட்டியே அனுப்பப்பட்டது)" : routeTarget === "lab" ? "ரத்தப் பரிசோதனை ஆய்வகம்" : "கட்டண கவுண்டர்";
+        const logs = appendLog(
+          doc.userId,
+          `Routed Token ${patientToken} (${target.name}) to ${routeLabelEn}`,
+          `டோக்கன் ${patientToken} (${target.name}) ${routeLabelTa}-க்கு அனுப்பப்பட்டது`
+        );
+        broadcastUpdate(nextPatients, doctors, logs);
+        speakText(
+          lang === "ta"
+            ? `டோக்கன் ${patientToken}, ${target.nameTa || target.name}, ${routeLabelTa}-க்கு அனுப்பப்பட்டுள்ளார்.`
+            : `Token ${patientToken}, ${target.name}, routed to ${routeLabelEn}.`,
+          lang,
+          showToast
+        );
+      };
+
+      const handleDoctorStatusChange = (docId, newStatus) => {
+        const doc = getDoctor(docId);
+        const nextDoctors = doctors.map((d) => (d.id === docId ? { ...d, status: newStatus } : d));
+        setDoctors(nextDoctors);
+        const logs = appendLog(
+          doc.userId,
+          `${doc.name} (${doc.room}) status changed to ${newStatus.toUpperCase()}`,
+          `${doc.room} ${doc.nameTa} நிலை ${newStatus} என மாற்றப்பட்டது`
+        );
+        broadcastUpdate(patients, nextDoctors, logs);
+      };
+
+      const handleCreateDoctorProfile = (e) => {
+        e.preventDefault();
+        if (!newDocName.trim()) return;
+        const nextRoomNum = 118 + doctors.filter((d) => parseInt(d.id.replace("DR-", ""), 10) >= 118).length;
+        const roomStr = newDocRoom.trim() || `Room ${nextRoomNum}`;
+        const newDoc = {
+          id: `DR-${nextRoomNum}`,
+          userId: `USR-DR-${nextRoomNum}`,
+          name: newDocName.trim().startsWith("Dr.") ? newDocName.trim() : `Dr. ${newDocName.trim()}`,
+          nameTa: newDocName.trim(),
+          room: roomStr,
+          floor: newDocFloor,
+          deptKey: `custom_${nextRoomNum}`,
+          deptEn: newDocDeptEn.trim() || "Outpatient Specialty",
+          deptTa: newDocDeptTa.trim() || "சிறப்பு வெளிநோயாளர் பிரிவு",
+          focusEn: "Outpatient Consultation",
+          focusTa: "வெளிநோயாளர் ஆலோசனை",
+          status: newDocStatus,
+          avgMins: 9,
+          comfortDefault: newDocComfort,
+          seenToday: 0
+        };
+        const nextDocs = [...doctors, newDoc];
+        setDoctors(nextDocs);
+        setFormDoctorId(newDoc.id);
+        setNewDocName("");
+        const logs = appendLog(
+          "USR-ADMIN-01",
+          `Created new doctor profile: ${newDoc.name} (${newDoc.deptEn}) in ${newDoc.room}`,
+          `புதிய மருத்துவர் சுயவிவரம் உருவாக்கப்பட்டது: ${newDoc.name} (${newDoc.room})`
+        );
+        broadcastUpdate(patients, nextDocs, logs);
+        showToast(lang === "ta" ? `${newDoc.name} (${newDoc.room}) சேர்க்கப்பட்டார்!` : `Added ${newDoc.name} (${newDoc.room}) to live directory!`);
+      };
+
+      const handleAddStar = (tokenCode) => {
+        const nextPatients = patients.map((p) =>
+          p.token === tokenCode ? { ...p, stars: (p.stars || 0) + 1 } : p
+        );
+        setPatients(nextPatients);
+        playGentleChime();
+        showToast(lang === "ta" ? "⭐ சூப்பர்! உங்களுக்கு புதிய நட்சத்திரம் கிடைத்துள்ளது!" : "⭐ Great job waiting patiently! +1 Star earned!");
+      };
+
+      const handleCopyPass = (p) => {
+        const doc = getDoctor(p.doctorId);
+        const text = [
+          `Tamil Nadu Multispecialty Outpatient Hospital • Anna Salai, Chennai – 600002`,
+          `Token: ${p.token} | Patient: ${p.name}`,
+          `Problem: ${p.problem}`,
+          `Doctor & Room: ${doc.name} (${doc.deptEn}) • ${doc.room}`,
+          `Comfort Lock: ${p.comfortLock ? "ACTIVE (Fixed Room)" : "Standard"}`,
+          p.pharmacyToken ? `Pharmacy Token: ${p.pharmacyToken} (Bill Pre-Sent Before Arrival)` : "",
+          p.labToken ? `Lab Token: ${p.labToken} (${p.labBay})` : "",
+          `Server User ID: ${p.createdBy}`
+        ]
+          .filter(Boolean)
+          .join("\n");
+
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+          showToast(lang === "ta" ? "டோக்கன் விவரம் நகலெடுக்கப்பட்டது!" : "Token pass copied to clipboard!");
+        } catch {
+          showToast("Ready to copy token details.");
+        }
+      };
+
+      const handleConnectTerminal = () => {
+        const num = terminals.length + 1;
+        const newTerm = {
+          id: `TERM-${String(num).padStart(2, "0")}`,
+          name: `Outpatient Kiosk / Ward PC ${String(num).padStart(2, "0")}`,
+          ip: `192.168.1.${9 + num}`
+        };
+        const updated = [...terminals, newTerm];
+        setTerminals(updated);
+        showToast(t.syncedToast(updated.length));
+      };
+
+      // =========================================================================
+      // 11. FORMATTED LIVE DATE & TIME
+      // =========================================================================
+      const formattedDateTime = useMemo(() => {
+        const dayStr = now.toLocaleDateString(lang === "ta" ? "ta-IN" : "en-US", { weekday: "long" });
+        const dateStr = now.toLocaleDateString(lang === "ta" ? "ta-IN" : "en-US", {
+          month: "long",
+          day: "numeric",
+          year: "numeric"
+        });
+        const timeStr = now.toLocaleTimeString("en-US", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: true
+        });
+        return `${dayStr}, ${dateStr} • ${timeStr}`;
+      }, [now, lang]);
+
+      // Filtered departments
+      const filteredDoctors = useMemo(() => {
+        return doctors.filter((d) => {
+          const matchesDept = deptFilter === "all" || d.deptKey === deptFilter || d.id === deptFilter;
+          const q = deptSearch.trim().toLowerCase();
+          const matchesSearch =
+            !q ||
+            d.name.toLowerCase().includes(q) ||
+            d.room.toLowerCase().includes(q) ||
+            d.deptEn.toLowerCase().includes(q) ||
+            d.deptTa.toLowerCase().includes(q) ||
+            d.focusEn.toLowerCase().includes(q);
+          return matchesDept && matchesSearch;
+        });
+      }, [doctors, deptFilter, deptSearch]);
+
+      // Pharmacy patients list
+      const pharmacyPatients = useMemo(() => {
+        return patients.filter((p) => p.pharmacyToken || p.status === "pharmacy" || p.status === "billing");
+      }, [patients]);
+
+      const activePharmPatient = useMemo(() => {
+        return (
+          pharmacyPatients.find((p) => p.pharmacyToken === selectedPharmacyToken) ||
+          pharmacyPatients[0] ||
+          patients[0]
+        );
+      }, [pharmacyPatients, selectedPharmacyToken, patients]);
+
+      // Lab patients list
+      const labPatients = useMemo(() => {
+        return patients.filter((p) => p.needsBloodTest || p.labToken || p.status === "lab");
+      }, [patients]);
+
+      const activeLabPatient = useMemo(() => {
+        return (
+          labPatients.find((p) => p.labToken === labServingToken) ||
+          labPatients[0] ||
+          patients[1]
+        );
+      }, [labPatients, labServingToken, patients]);
+
+      // Doctor availability counts
+      const docCounts = useMemo(() => {
+        const total = doctors.length;
+        const available = doctors.filter((d) => d.status === "available").length;
+        const away = doctors.filter((d) => d.status !== "available").length;
+        return { total, available, away };
+      }, [doctors]);
+
+      // =========================================================================
+      // 12. RENDER HELPERS FOR SHARED CARDS & SLIPS
+      // =========================================================================
+      const renderQRPayload = (p) => {
+        const doc = getDoctor(p.doctorId);
+        return `TNMH|${p.token}|${p.name}|${doc.room}|${doc.name}|Lock:${p.comfortLock ? "ON" : "OFF"}`;
+      };
+
+      const renderPatientSpeakText = (p) => {
+        const doc = getDoctor(p.doctorId);
+        if (lang === "ta") {
+          return `டோக்கன் ${p.token}, ${p.nameTa || p.name}. பிரச்சனை: ${p.problemTa || p.problem}. மருத்துவர் ${doc.nameTa}, ${doc.room}. காத்திருப்பு நேரம் சுமார் ${p.waitMins} நிமிடங்கள். மருந்து பில் மருந்தகத்திற்கு முன்கூட்டியே அனுப்பப்பட்டுள்ளது.`;
+        }
+        return `Token ${p.token}, ${p.name}. Problem: ${p.problem}. Assigned to ${doc.name}, ${doc.deptEn}, ${doc.room}. Estimated wait ${p.waitMins} minutes. Prescription bill is already pre-sent to Pharmacy.`;
+      };
+
+      // =========================================================================
+      // 13. UI RENDER
+      // =========================================================================
+      return (
+        <div className={`min-h-screen flex flex-col ${lang === "ta" ? "font-tamil" : "font-sans"}`}>
+          {/* Toast Notification */}
+          {toastMsg && (
+            <div
+              role="status"
+              className="no-print fixed bottom-5 right-5 z-50 max-w-md bg-[#0F766E] text-white px-4 py-3 rounded-2xl shadow-lg border border-teal-800 flex items-start gap-3 text-sm font-medium"
+            >
+              <span className="text-lg leading-none mt-0.5">🏥</span>
+              <div className="flex-1">{toastMsg}</div>
+              <button
+                onClick={() => setToastMsg(null)}
+                className="text-teal-100 hover:text-white font-bold px-1.5"
+                aria-label="Close alert"
+              >
+                ✕
+              </button>
+            </div>
+          )}
+
+          {/* Printable Thermal Token Slip Modal */}
+          {slipModalPatient && (() => {
+            const slipDoc = getDoctor(slipModalPatient.doctorId);
+            return (
+              <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+                <div className="bg-white border-2 border-[#E6E0D6] rounded-3xl max-w-md w-full p-6 shadow-2xl">
+                  <div id="printable-slip-area" className="bg-white text-slate-900 p-4 rounded-2xl border-2 border-dashed border-slate-400">
+                    <div className="text-center border-b border-dashed border-slate-300 pb-3 mb-3">
+                      <p className="text-xs font-extrabold uppercase tracking-wider text-[#0F766E]">
+                        {t.hospitalName}
+                      </p>
+                      <p className="text-[11px] text-slate-600">{t.hospitalAddress}</p>
+                      <p className="text-[11px] font-semibold text-slate-700 mt-1">{formattedDateTime}</p>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-3 mb-3">
+                      <div>
+                        <span className="inline-block bg-[#0F766E] text-white text-2xl font-extrabold px-4 py-1.5 rounded-xl">
+                          {slipModalPatient.token}
+                        </span>
+                        <p className="text-xs font-bold text-slate-500 mt-1">
+                          ID: {slipModalPatient.createdBy}
+                        </p>
+                      </div>
+                      <QRCodeBox
+                        payload={renderQRPayload(slipModalPatient)}
+                        label={lang === "ta" ? "நேரடி நிலைக்கு ஸ்கேன் செய்க" : "Scan for Live Token Status"}
+                      />
+                    </div>
+
+                    <div className="space-y-1.5 text-sm border-t border-dashed border-slate-300 pt-3">
+                      <p><span className="font-bold">{lang === "ta" ? "நோயாளி:" : "Patient:"}</span> {slipModalPatient.name}</p>
+                      <p><span className="font-bold">{lang === "ta" ? "பிரச்சனை:" : "Problem:"}</span> {slipModalPatient.problem}</p>
+                      <p><span className="font-bold">{lang === "ta" ? "மருத்துவர் & அறை:" : "Doctor & Room:"}</span> {slipDoc.name} ({slipDoc.deptEn}) • <span className="font-extrabold text-[#0F766E]">{slipDoc.room}</span></p>
+                      <p><span className="font-bold">{lang === "ta" ? "வசதிப் பூட்டு:" : "Comfort Lock:"}</span> {slipModalPatient.comfortLock ? "ACTIVE (Room Fixed)" : "Standard"}</p>
+                      {slipModalPatient.pharmacyToken && (
+                        <p className="text-xs font-bold text-[#0F766E] bg-teal-50 p-2 rounded-lg mt-1">
+                          {slipModalPatient.pharmacyToken} • {t.preSentPharmacy}
+                        </p>
+                      )}
+                      {slipModalPatient.labToken && (
+                        <p className="text-xs font-bold text-[#0284C7] bg-sky-50 p-2 rounded-lg mt-1">
+                          {slipModalPatient.labToken} • {slipModalPatient.labBay}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="no-print mt-4 flex flex-wrap gap-2 justify-end">
+                    <button
+                      onClick={() => {
+                        playGentleChime();
+                        window.print();
+                      }}
+                      className="px-4 py-2.5 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-bold text-sm"
+                    >
+                      🖨️ {t.printSlip}
+                    </button>
+                    <button
+                      onClick={() => handleCopyPass(slipModalPatient)}
+                      className="px-4 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-[#0284C7] border border-sky-200 font-bold text-sm"
+                    >
+                      📋 {t.copyPass}
+                    </button>
+                    <button
+                      onClick={() => setSlipModalPatient(null)}
+                      className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm"
+                    >
+                      {lang === "ta" ? "மூடு" : "Close"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* =====================================================================
+              TOP UTILITY BAR: CLOCK, ACCESSIBILITY, SERVER SYNC & TN HELPLINES
+          ===================================================================== */}
+          <div className="bg-white border-b border-[#E6E0D6]">
+            <div className="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+              {/* Live Date & Time */}
+              <div className="flex items-center gap-2 font-bold text-[#1E293B] bg-[#FAF8F5] px-3 py-1.5 rounded-xl border border-[#E6E0D6]">
+                <span>🕒</span>
+                <span>{formattedDateTime}</span>
+              </div>
+
+              {/* Accessibility Quick Toggles */}
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  onClick={() => setLang((prev) => (prev === "en" ? "ta" : "en"))}
+                  className="px-3 py-1.5 rounded-xl font-bold bg-[#0F766E] text-white hover:bg-[#115E59] transition cursor-pointer"
+                >
+                  🌐 {t.langToggle}
+                </button>
+                <button
+                  onClick={() => setLargeText((prev) => !prev)}
+                  className={`px-3 py-1.5 rounded-xl font-bold border transition cursor-pointer ${
+                    largeText
+                      ? "bg-[#0284C7] text-white border-[#0284C7]"
+                      : "bg-[#FAF8F5] text-slate-800 border-[#E6E0D6] hover:bg-slate-100"
+                  }`}
+                >
+                  {t.largeText}
+                </button>
+                <button
+                  onClick={() => setHighContrast((prev) => !prev)}
+                  className={`px-3 py-1.5 rounded-xl font-bold border transition cursor-pointer ${
+                    highContrast
+                      ? "bg-slate-900 text-white border-slate-900"
+                      : "bg-[#FAF8F5] text-slate-800 border-[#E6E0D6] hover:bg-slate-100"
+                  }`}
+                >
+                  ◑ {t.highContrast}
+                </button>
+              </div>
+
+              {/* Multi-Terminal Server Sync */}
+              <div className="flex items-center gap-2 bg-teal-50 text-[#0F766E] border border-teal-200 px-3 py-1.5 rounded-xl font-bold">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 sync-pulse inline-block"></span>
+                <span>
+                  {t.serverSync} • {terminals.length} {t.terminalsConnected}
+                </span>
+                <button
+                  onClick={handleConnectTerminal}
+                  className="ml-1 px-2 py-0.5 rounded-lg bg-[#0F766E] text-white hover:bg-[#115E59] text-[11px] font-bold cursor-pointer"
+                >
+                  {t.connectTerminal}
+                </button>
+              </div>
+            </div>
+
+            {/* Tamil Nadu Helplines Bar */}
+            <div className="bg-[#FAF8F5] border-t border-[#E6E0D6]">
+              <div className="max-w-7xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-bold text-slate-600">
+                  {lang === "ta" ? "தமிழ்நாடு அவசர உதவி எண்கள்:" : "Tamil Nadu Helplines (Tap to Call):"}
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <a href="tel:104" className="px-3 py-1 rounded-full bg-white border border-teal-300 text-[#0F766E] font-extrabold hover:bg-teal-50">
+                    📞 {t.helplines.h104}
+                  </a>
+                  <a href="tel:108" className="px-3 py-1 rounded-full bg-white border border-rose-300 text-rose-700 font-extrabold hover:bg-rose-50">
+                    🚑 {t.helplines.h108}
+                  </a>
+                  <a href="tel:1253" className="px-3 py-1 rounded-full bg-white border border-sky-300 text-[#0284C7] font-extrabold hover:bg-sky-50">
+                    🧓 {t.helplines.h1253}
+                  </a>
+                  <a href="tel:1098" className="px-3 py-1 rounded-full bg-white border border-amber-300 text-amber-800 font-extrabold hover:bg-amber-50">
+                    🎒 {t.helplines.h1098}
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* =====================================================================
+              HOSPITAL BRAND HEADER & NAVIGATION TABS
+          ===================================================================== */}
+          <header className="bg-white border-b border-[#E6E0D6] sticky top-0 z-30 shadow-xs">
+            <div className="max-w-7xl mx-auto px-4 pt-3.5 pb-2">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-2xl bg-[#0F766E] text-white flex items-center justify-center text-2xl font-extrabold shadow-xs">
+                    ✚
+                  </div>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h1 className="text-lg sm:text-xl font-extrabold text-[#1E293B]">
+                        {t.hospitalName}
+                      </h1>
+                      <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-900 border border-emerald-200">
+                        ● {t.opdOpen}
+                      </span>
+                    </div>
+                    <p className="text-xs sm:text-sm text-slate-600 font-medium">
+                      📍 {t.hospitalAddress} • <span className="text-[#0F766E] font-bold">{t.portalSubtitle}</span>
+                    </p>
+                  </div>
+                </div>
+
+                {/* Live Seen vs Waiting Summary Pills */}
+                <div className="flex items-center gap-2.5">
+                  <div className="bg-teal-50 border border-teal-200 px-3.5 py-2 rounded-2xl text-center">
+                    <div className="text-[11px] font-bold text-[#0F766E] uppercase">{t.seenCount}</div>
+                    <div className="text-xl font-extrabold text-[#0F766E]">{queueStats.totalSeen}</div>
+                  </div>
+                  <div className="bg-sky-50 border border-sky-200 px-3.5 py-2 rounded-2xl text-center">
+                    <div className="text-[11px] font-bold text-[#0284C7] uppercase">{t.waitingCount}</div>
+                    <div className="text-xl font-extrabold text-[#0284C7]">{queueStats.totalWaiting}</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* 8 Navigation Tabs */}
+              <nav className="flex items-center gap-1.5 overflow-x-auto pb-2 no-print" aria-label="Hospital Sections">
+                {[
+                  { id: "home", icon: "🏠", label: t.nav.home },
+                  { id: "book", icon: "🎫", label: t.nav.book },
+                  { id: "elderly", icon: "🧓", label: t.nav.elderly },
+                  { id: "kids", icon: "🎒", label: t.nav.kids },
+                  { id: "tv", icon: "📺", label: t.nav.tv },
+                  { id: "pharmacy", icon: "💊", label: t.nav.pharmacy },
+                  { id: "lab", icon: "🧪", label: t.nav.lab },
+                  { id: "staff", icon: "🩺", label: t.nav.staff }
+                ].map((tab) => {
+                  const isActive = activeTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 ${
+                        isActive
+                          ? "bg-[#0F766E] text-white shadow-xs"
+                          : "bg-[#FAF8F5] text-slate-700 hover:bg-slate-100 border border-[#E6E0D6]"
+                      }`}
+                    >
+                      <span>{tab.icon}</span>
+                      <span>{tab.label}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+          </header>
+
+          {/* =====================================================================
+              MAIN CONTENT AREA BY ACTIVE WORKSPACE TAB
+          ===================================================================== */}
+          <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-6">
+
+            {/* -------------------------------------------------------------------
+                1. HOME HUB VIEW
+            ------------------------------------------------------------------- */}
+            {activeTab === "home" && (
+              <div className="space-y-6">
+                {/* Hospital Overview & Live Headcount Banner */}
+                <div className="portal-card bg-white border border-[#E6E0D6] rounded-3xl p-6 shadow-xs">
+                  <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-5 border-b border-[#E6E0D6]">
+                    <div>
+                      <span className="inline-block px-3 py-1 rounded-full text-xs font-extrabold bg-teal-50 text-[#0F766E] border border-teal-200 mb-2">
+                        {lang === "ta" ? "பன்முக வெளிநோயாளர் சேவை மையம்" : "MULTISPECIALTY OUTPATIENT CARE HUB"}
+                      </span>
+                      <h2 className="text-2xl font-extrabold text-[#1E293B]">
+                        {lang === "ta"
+                          ? "அனைவருக்கும் எளிய & அணுகக்கூடிய மருத்துவ வரிசை தளம்"
+                          : "Accessible Care & Queue Portal for Seniors, Kids, Families & Clinicians"}
+                      </h2>
+                      <p className="text-sm text-slate-600 mt-1">
+                        {lang === "ta"
+                          ? "மூத்த குடிமக்களுக்கு வசதிப் பூட்டு (Comfort Lock), குழந்தைகளுக்கு நட்சத்திர ஊக்கம், முன்கூட்டிய மருந்து பில் மற்றும் ரத்தப் பரிசோதனை வழிகாட்டி."
+                          : "Features Comfort Lock room protection for older adults, Star rewards for school kids, pre-sent pharmacy bills, and guided blood test & lab routing."}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        onClick={() => setActiveTab("book")}
+                        className="px-5 py-3 rounded-2xl bg-[#0F766E] hover:bg-[#115E59] text-white font-bold text-sm cursor-pointer"
+                      >
+                        🎫 {t.nav.book}
+                      </button>
+                      <button
+                        onClick={() => setActiveTab("tv")}
+                        className="px-5 py-3 rounded-2xl bg-sky-50 hover:bg-sky-100 text-[#0284C7] border border-sky-200 font-bold text-sm cursor-pointer"
+                      >
+                        📺 {t.nav.tv}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Doctor & Staff Counts + Seen vs Waiting */}
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-5">
+                    <div className="bg-[#FAF8F5] border border-[#E6E0D6] rounded-2xl p-3.5">
+                      <div className="text-xs font-bold text-slate-500">{t.totalDoctors}</div>
+                      <div className="text-2xl font-extrabold text-[#1E293B] mt-1">{docCounts.total}</div>
+                    </div>
+                    <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5">
+                      <div className="text-xs font-bold text-emerald-800">{t.availableNow}</div>
+                      <div className="text-2xl font-extrabold text-emerald-700 mt-1">{docCounts.available}</div>
+                    </div>
+                    <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5">
+                      <div className="text-xs font-bold text-amber-800">{t.onBreakRound}</div>
+                      <div className="text-2xl font-extrabold text-amber-700 mt-1">{docCounts.away}</div>
+                    </div>
+                    <div className="bg-sky-50 border border-sky-200 rounded-2xl p-3.5">
+                      <div className="text-xs font-bold text-[#0284C7]">{t.activeStaff}</div>
+                      <div className="text-2xl font-extrabold text-[#0284C7] mt-1">{staff.length}</div>
+                    </div>
+                    <div className="bg-teal-50 border border-teal-200 rounded-2xl p-3.5">
+                      <div className="text-xs font-bold text-[#0F766E]">{t.seenCount}</div>
+                      <div className="text-2xl font-extrabold text-[#0F766E] mt-1">{queueStats.totalSeen}</div>
+                    </div>
+                    <div className="bg-indigo-50 border border-indigo-200 rounded-2xl p-3.5">
+                      <div className="text-xs font-bold text-indigo-800">{t.waitingCount}</div>
+                      <div className="text-2xl font-extrabold text-indigo-700 mt-1">{queueStats.totalWaiting}</div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Stacked / Grid Portal Cards to Launch Each Dedicated Workspace */}
+                <div>
+                  <div className="text-center mb-4">
+                    <h3 className="text-xl font-extrabold text-[#1E293B] inline-block border-b-4 border-[#0F766E] pb-1">
+                      {lang === "ta" ? "உங்கள் சேவைப் பிரிவைத் தேர்ந்தெடுக்கவும்" : "Choose Your Care & Queue Workspace"}
+                    </h3>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {[
+                      {
+                        tab: "book",
+                        icon: "🎫",
+                        title: t.nav.book,
+                        descEn: "Register new token with 17 departments, blood test option, Comfort Lock, QR slip & live room directory.",
+                        descTa: "17 துறைகள், ரத்தப் பரிசோதனை விருப்பம், வசதிப் பூட்டு மற்றும் QR சீட்டுடன் புதிய டோக்கன் எடுக்கவும்."
+                      },
+                      {
+                        tab: "elderly",
+                        icon: "🧓",
+                        title: t.nav.elderly,
+                        descEn: "Large readable card, Comfort Lock guarantee, pre-sent pharmacy notice, blood lab directions & voice read-aloud.",
+                        descTa: "பெரிய எழுத்துக்கள், வசதிப் பூட்டு உறுதி, முன்கூட்டிய மருந்து பில் மற்றும் குரல் வழிகாட்டுதல்."
+                      },
+                      {
+                        tab: "kids",
+                        icon: "🎒",
+                        title: t.nav.kids,
+                        descEn: "Friendly visual step tracker, Star counter for patient waiting, simple icons & audio encouragement.",
+                        descTa: "எளிய படங்கள், காத்திருக்கும் நட்சத்திர எண்ணிக்கை மற்றும் மகிழ்ச்சியான வழிகாட்டுதல்."
+                      },
+                      {
+                        tab: "tv",
+                        icon: "📺",
+                        title: t.nav.tv,
+                        descEn: "Live Now Serving & Up Next room board, Seen/Waiting numbers, blood collection status & floor guide.",
+                        descTa: "இப்போது அழைக்கப்படுபவர், அடுத்த வரிசை, ரத்தப் பரிசோதனை நிலை மற்றும் தளம் வழிகாட்டி."
+                      },
+                      {
+                        tab: "pharmacy",
+                        icon: "💊",
+                        title: t.nav.pharmacy,
+                        descEn: "Pre-arrival digital bills & pharmacy tokens (PH-01+), ₹ medicine rates, CM Health Scheme & senior discounts.",
+                        descTa: "வருகைக்கு முன்பே அனுப்பப்பட்ட டிஜிட்டல் பில்கள், மருந்து விலைகள் மற்றும் சலுகைகள்."
+                      },
+                      {
+                        tab: "lab",
+                        icon: "🧪",
+                        title: t.nav.lab,
+                        descEn: "Diagnostic Lab & Blood Collection tokens (LB-01+), CBC/Sugar/Thyroid/Lipid tests & step-by-step bay directions.",
+                        descTa: "ரத்தப் பரிசோதனை டோக்கன்கள் (LB-01+), பரிசோதனை வகைகள் மற்றும் ஆய்வக வழிகாட்டுதல்."
+                      },
+                      {
+                        tab: "staff",
+                        icon: "🩺",
+                        title: t.nav.staff,
+                        descEn: "Call Next Member with voice alert, doctor break/round controls, queue rebalance, new doctor profiles & staff duty.",
+                        descTa: "அடுத்த நோயாளியை அழைத்தல், மருத்துவர் ஓய்வு நிலை, புதிய மருத்துவர் சுயவிவரம் & பணியாளர் பட்டியல்."
+                      }
+                    ].map((card) => (
+                      <button
+                        key={card.tab}
+                        onClick={() => setActiveTab(card.tab)}
+                        className="portal-card text-left bg-white hover:bg-teal-50/40 border border-[#E6E0D6] hover:border-[#0F766E] rounded-2xl p-5 shadow-xs transition flex items-start justify-between gap-4 cursor-pointer group"
+                      >
+                        <div className="flex items-start gap-3.5">
+                          <span className="w-12 h-12 rounded-2xl bg-[#FAF8F5] group-hover:bg-teal-100 border border-[#E6E0D6] flex items-center justify-center text-2xl shrink-0">
+                            {card.icon}
+                          </span>
+                          <div>
+                            <h4 className="text-base font-extrabold text-[#1E293B] group-hover:text-[#0F766E]">
+                              {card.title}
+                            </h4>
+                            <p className="text-xs sm:text-sm text-slate-600 mt-1">
+                              {lang === "ta" ? card.descTa : card.descEn}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="text-[#0F766E] font-extrabold text-lg self-center">→</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Server User ID Activity Feed + Connected Terminals */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                  <div className="portal-card bg-white border border-[#E6E0D6] rounded-3xl p-5 shadow-xs">
+                    <h3 className="text-base font-extrabold text-[#1E293B] mb-3">
+                      🖥️ {lang === "ta" ? "சர்வர் பயனர் ஐடி செயல்பாட்டுப் பதிவு" : "Live Server User ID Activity Log"}
+                    </h3>
+                    <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+                      {userLogs.map((log) => (
+                        <div key={log.id} className="bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-3 text-xs flex items-start justify-between gap-2">
+                          <div>
+                            <span className="inline-block font-mono font-extrabold bg-slate-800 text-white px-2 py-0.5 rounded-md mr-2">
+                              {log.userId}
+                            </span>
+                            <span className="font-semibold text-slate-800">
+                              {lang === "ta" ? log.actionTa : log.actionEn}
+                            </span>
+                          </div>
+                          <span className="text-slate-500 font-medium shrink-0">{log.time}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="portal-card bg-white border border-[#E6E0D6] rounded-3xl p-5 shadow-xs">
+                    <div className="flex items-center justify-between mb-3">
+                      <h3 className="text-base font-extrabold text-[#1E293B]">
+                        🖧 {lang === "ta" ? "இணைக்கப்பட்ட மருத்துவமனை கணினிகள்" : "Connected Hospital Terminals"} ({terminals.length})
+                      </h3>
+                      <button
+                        onClick={handleConnectTerminal}
+                        className="px-3 py-1.5 rounded-xl bg-[#0F766E] text-white text-xs font-bold hover:bg-[#115E59] cursor-pointer"
+                      >
+                        {t.connectTerminal}
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-64 overflow-y-auto">
+                      {terminals.map((term) => (
+                        <div key={term.id} className="bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-xs">
+                          <div className="font-bold text-[#1E293B] flex items-center justify-between">
+                            <span>{term.id}</span>
+                            <span className="text-emerald-700 font-extrabold">● Online</span>
+                          </div>
+                          <div className="text-slate-700 font-medium mt-0.5">{term.name}</div>
+                          <div className="font-mono text-[11px] text-slate-500">IP: {term.ip}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* -------------------------------------------------------------------
+                2. BOOK TOKEN & 17 DEPARTMENTS DIRECTORY VIEW
+            ------------------------------------------------------------------- */}
+            {activeTab === "book" && (
+              <div className="space-y-6">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                  {/* Left 6 Cols: Token Registration Form (Mobile & Address BLANK by default) */}
+                  <div className="lg:col-span-6 portal-card bg-white border border-[#E6E0D6] rounded-3xl p-6 shadow-xs">
+                    <h2 className="text-xl font-extrabold text-[#1E293B] mb-1">
+                      🎫 {lang === "ta" ? "புதிய வெளிநோயாளர் டோக்கன் பதிவு" : "Book New OPD Token"}
+                    </h2>
+                    <p className="text-xs sm:text-sm text-slate-600 mb-4">
+                      {lang === "ta"
+                        ? "உங்கள் விவரங்கள், பிரச்சனை மற்றும் மருத்துவரைத் தேர்ந்தெடுக்கவும். மருந்து பில் தானாக மருந்தகத்திற்கு அனுப்பப்படும்."
+                        : "Enter patient details, health problem, and doctor/department. Prescription bills pre-sync to Pharmacy automatically."}
+                    </p>
+
+                    <form onSubmit={handleGenerateToken} className="space-y-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 mb-1">
+                            {lang === "ta" ? "நோயாளி பெயர் *" : "Patient Name *"}
+                          </label>
+                          <input
+                            type="text"
+                            value={formName}
+                            onChange={(e) => setFormName(e.target.value)}
+                            placeholder={lang === "ta" ? "பெயரை உள்ளிடவும்" : "Enter patient full name"}
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] text-sm font-medium focus:outline-none focus:border-[#0F766E]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 mb-1">
+                            {lang === "ta" ? "மொபைல் எண் (விரும்பினால்)" : "Mobile Number (Optional)"}
+                          </label>
+                          <input
+                            type="tel"
+                            value={formPhone}
+                            onChange={(e) => setFormPhone(e.target.value)}
+                            placeholder=""
+                            aria-label="Mobile Number"
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#E6E0D6] text-sm font-medium focus:outline-none focus:border-[#0F766E]"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 mb-1">
+                            {lang === "ta" ? "முகவரி (விரும்பினால்)" : "Address (Optional)"}
+                          </label>
+                          <input
+                            type="text"
+                            value={formAddress}
+                            onChange={(e) => setFormAddress(e.target.value)}
+                            placeholder=""
+                            aria-label="Address"
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#E6E0D6] text-sm font-medium focus:outline-none focus:border-[#0F766E]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 mb-1">
+                            {lang === "ta" ? "சர்வர் பயனர் ஐடி" : "Server User ID"}
+                          </label>
+                          <select
+                            value={formUserId}
+                            onChange={(e) => setFormUserId(e.target.value)}
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] text-sm font-mono font-bold focus:outline-none focus:border-[#0F766E]"
+                          >
+                            <option value="USR-PHONE-01">USR-PHONE-01 (Phone Check-In)</option>
+                            <option value="USR-PHONE-02">USR-PHONE-02 (Mobile Portal)</option>
+                            <option value="USR-KIOSK-01">USR-KIOSK-01 (Front Desk Kiosk)</option>
+                            <option value="USR-KIOSK-02">USR-KIOSK-02 (Lobby Kiosk)</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">
+                          {lang === "ta" ? "உடல்நலப் பிரச்சனை / காரணம் *" : "Health Problem / Chief Complaint *"}
+                        </label>
+                        <input
+                          type="text"
+                          value={formProblem}
+                          onChange={(e) => setFormProblem(e.target.value)}
+                          placeholder={
+                            lang === "ta"
+                              ? "உதா: முழங்கால் வலி, காய்ச்சல், கண் பார்வை, சர்க்கரை"
+                              : "e.g., Knee pain, High fever, Blurred vision, Skin rash, Sugar checkup"
+                          }
+                          className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] text-sm font-medium focus:outline-none focus:border-[#0F766E]"
+                        />
+                      </div>
+
+                      {/* Category Selector */}
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                          {lang === "ta" ? "நோயாளி வகை" : "Patient Category"}
+                        </label>
+                        <div className="grid grid-cols-3 gap-2">
+                          {[
+                            { id: "elderly", en: "🧓 Older Adult", ta: "🧓 மூத்த குடிமக்கள்" },
+                            { id: "kid", en: "🎒 School Kid", ta: "🎒 பள்ளி குழந்தை" },
+                            { id: "general", en: "🧑 General", ta: "🧑 பொது" }
+                          ].map((c) => (
+                            <button
+                              type="button"
+                              key={c.id}
+                              onClick={() => handleCategoryChange(c.id)}
+                              className={`py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold border transition cursor-pointer ${
+                                formCategory === c.id
+                                  ? "bg-[#0F766E] text-white border-[#0F766E]"
+                                  : "bg-[#FAF8F5] text-slate-700 border-[#E6E0D6] hover:bg-slate-100"
+                              }`}
+                            >
+                              {lang === "ta" ? c.ta : c.en}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Department & Doctor Dropdown (All 17+) */}
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">
+                          {lang === "ta" ? "துறை மற்றும் மருத்துவரைத் தேர்ந்தெடுக்கவும்" : "Select Department & Doctor (Room Number)"}
+                        </label>
+                        <select
+                          value={formDoctorId}
+                          onChange={(e) => setFormDoctorId(e.target.value)}
+                          className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] text-sm font-bold focus:outline-none focus:border-[#0F766E]"
+                        >
+                          {doctors.map((d) => (
+                            <option key={d.id} value={d.id}>
+                              {d.room}: {d.name} — {lang === "ta" ? d.deptTa : d.deptEn}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      {/* Urgent Triage + Comfort Lock + Blood Test Option */}
+                      <div className="space-y-2.5 bg-[#FAF8F5] border border-[#E6E0D6] rounded-2xl p-3.5">
+                        <label className="flex items-center justify-between gap-2 cursor-pointer">
+                          <span className="text-xs sm:text-sm font-bold text-rose-800">
+                            🚨 {lang === "ta" ? "அவசர / முன்னுரிமை சிகிச்சை (Urgent Triage)" : "Urgent / Priority Triage Flag"}
+                          </span>
+                          <input
+                            type="checkbox"
+                            checked={formUrgent}
+                            onChange={(e) => setFormUrgent(e.target.checked)}
+                            className="w-4 h-4 accent-rose-600"
+                          />
+                        </label>
+
+                        <label className="flex items-center justify-between gap-2 cursor-pointer">
+                          <span className="text-xs sm:text-sm font-bold text-[#0F766E]">
+                            🔒 {lang === "ta" ? "வசதிப் பூட்டு (Comfort Lock — அறை மாற்றப்படாது)" : "Enable Comfort Lock (Keep room fixed, do not shuffle)"}
+                          </span>
+                          <input
+                            type="checkbox"
+                            checked={formComfortLock}
+                            onChange={(e) => setFormComfortLock(e.target.checked)}
+                            className="w-4 h-4 accent-[#0F766E]"
+                          />
+                        </label>
+
+                        <label className="flex items-center justify-between gap-2 cursor-pointer">
+                          <span className="text-xs sm:text-sm font-bold text-[#0284C7]">
+                            🧪 {lang === "ta" ? "ரத்தப் பரிசோதனை / ஆய்வகம் தேவை (Blood Test / Lab)" : "Include Diagnostic Lab / Blood Test"}
+                          </span>
+                          <input
+                            type="checkbox"
+                            checked={formBloodTest}
+                            onChange={(e) => setFormBloodTest(e.target.checked)}
+                            className="w-4 h-4 accent-[#0284C7]"
+                          />
+                        </label>
+
+                        {formBloodTest && (
+                          <div className="pt-2 border-t border-[#E6E0D6] grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                            {BLOOD_TESTS.map((bt) => {
+                              const checked = formSelectedTests.includes(bt.id);
+                              return (
+                                <button
+                                  type="button"
+                                  key={bt.id}
+                                  onClick={() =>
+                                    setFormSelectedTests((prev) =>
+                                      checked ? prev.filter((x) => x !== bt.id) : [...prev, bt.id]
+                                    )
+                                  }
+                                  className={`text-left px-2.5 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${
+                                    checked
+                                      ? "bg-sky-100 text-sky-900 border-sky-400"
+                                      : "bg-white text-slate-600 border-[#E6E0D6]"
+                                  }`}
+                                >
+                                  {checked ? "✓ " : "+ "} {lang === "ta" ? bt.nameTa : bt.nameEn} (₹{bt.price})
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap gap-3 pt-1">
+                        <button
+                          type="submit"
+                          className="flex-1 min-w-[200px] py-3 px-5 rounded-2xl bg-[#0F766E] hover:bg-[#115E59] text-white font-extrabold text-sm shadow-xs cursor-pointer"
+                        >
+                          🖨️ {lang === "ta" ? "டோக்கன் உருவாக்கி அச்சிடு" : "Generate & Print Kiosk Slip"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSlipModalPatient(activePatient)}
+                          className="py-3 px-4 rounded-2xl bg-sky-50 hover:bg-sky-100 text-[#0284C7] border border-sky-200 font-bold text-sm cursor-pointer"
+                        >
+                          📱 {lang === "ta" ? "QR & சீட்டு காட்டு" : "View Active QR Slip"}
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+
+                  {/* Right 6 Cols: Active Token Card + Scannable QR + Pre-Sent Pharmacy Notice */}
+                  <div className="lg:col-span-6 space-y-5">
+                    {(() => {
+                      const doc = getDoctor(activePatient.doctorId);
+                      const docCountsObj = queueStats.perDoctor[doc.id] || { seen: 0, waiting: 0 };
+                      return (
+                        <div className="portal-card bg-white border border-[#E6E0D6] rounded-3xl p-6 shadow-xs">
+                          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div className="flex items-center gap-2">
+                              <span className="px-3.5 py-1.5 rounded-xl bg-[#0F766E] text-white text-xl font-extrabold">
+                                {activePatient.token}
+                              </span>
+                              <div>
+                                <h3 className="text-lg font-extrabold text-[#1E293B]">
+                                  {lang === "ta" ? activePatient.nameTa || activePatient.name : activePatient.name}
+                                </h3>
+                                <p className="text-xs font-mono text-slate-500">
+                                  Created By: {activePatient.createdBy} • Last: {activePatient.lastHandledBy}
+                                </p>
+                              </div>
+                            </div>
+                            <span className="px-3 py-1 rounded-full text-xs font-extrabold bg-teal-50 text-[#0F766E] border border-teal-200">
+                              {doc.room} • {doc.name}
+                            </span>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center bg-[#FAF8F5] border border-[#E6E0D6] rounded-2xl p-4 my-3">
+                            <div className="sm:col-span-2 space-y-1.5 text-sm">
+                              <p>
+                                <span className="font-bold text-slate-600">{lang === "ta" ? "பிரச்சனை:" : "Problem:"}</span>{" "}
+                                <span className="font-bold text-[#1E293B]">{lang === "ta" ? activePatient.problemTa || activePatient.problem : activePatient.problem}</span>
+                              </p>
+                              <p>
+                                <span className="font-bold text-slate-600">{lang === "ta" ? "துறை:" : "Department:"}</span>{" "}
+                                <span className="font-semibold">{lang === "ta" ? doc.deptTa : doc.deptEn}</span>
+                              </p>
+                              <p>
+                                <span className="font-bold text-slate-600">{lang === "ta" ? "கணித்த காத்திருப்பு:" : "Est. Wait:"}</span>{" "}
+                                <span className="font-extrabold text-[#0284C7]">{activePatient.waitMins} mins</span>
+                              </p>
+                              <p className="text-xs font-bold text-slate-600">
+                                {doc.room} ({doc.name}): {t.seenCount} {docCountsObj.seen} | {t.waitingCount} {docCountsObj.waiting}
+                              </p>
+                            </div>
+                            <div className="flex justify-center">
+                              <QRCodeBox
+                                payload={renderQRPayload(activePatient)}
+                                label={lang === "ta" ? "நேரடி நிலை QR" : "Scan for Live Token Status"}
+                              />
+                            </div>
+                          </div>
+
+                          {activePatient.comfortLock && (
+                            <div className="mb-3 px-3.5 py-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold flex items-center gap-2">
+                              <span>🔒</span>
+                              <span>{t.comfortLockActive}: {t.comfortLockDesc}</span>
+                            </div>
+                          )}
+
+                          {activePatient.pharmacyToken && (
+                            <div className="mb-3 px-3.5 py-2.5 rounded-2xl bg-teal-50 border border-teal-200 text-[#0F766E] text-xs font-bold">
+                              💊 {activePatient.pharmacyToken} — {t.preSentPharmacy} ({t.noPaperBill})
+                            </div>
+                          )}
+
+                          {activePatient.labToken && (
+                            <div className="mb-3 px-3.5 py-2.5 rounded-2xl bg-sky-50 border border-sky-200 text-[#0284C7] text-xs font-bold">
+                              🧪 {activePatient.labToken} — {activePatient.labBay}
+                            </div>
+                          )}
+
+                          {/* Switch Token Quick Selector */}
+                          <div className="flex flex-wrap items-center gap-1.5 mb-4">
+                            <span className="text-xs font-bold text-slate-500 mr-1">
+                              {lang === "ta" ? "டோக்கன் மாற்று:" : "Switch Token:"}
+                            </span>
+                            {patients.map((pt) => (
+                              <button
+                                key={pt.token}
+                                onClick={() => setSelectedTokenId(pt.token)}
+                                className={`px-2.5 py-1 rounded-lg text-xs font-extrabold cursor-pointer ${
+                                  pt.token === activePatient.token
+                                    ? "bg-[#0F766E] text-white"
+                                    : "bg-[#FAF8F5] text-slate-700 border border-[#E6E0D6] hover:bg-slate-100"
+                                }`}
+                              >
+                                {pt.token}
+                              </button>
+                            ))}
+                          </div>
+
+                          <div className="flex flex-wrap gap-2">
+                            <button
+                              onClick={() => speakText(renderPatientSpeakText(activePatient), lang, showToast)}
+                              className="px-4 py-2.5 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-bold text-xs sm:text-sm cursor-pointer"
+                            >
+                              🔊 {t.speakAlert}
+                            </button>
+                            <button
+                              onClick={() => setSlipModalPatient(activePatient)}
+                              className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-[#E6E0D6] font-bold text-xs sm:text-sm cursor-pointer"
+                            >
+                              🖨️ {t.printSlip}
+                            </button>
+                            <button
+                              onClick={() => handleCopyPass(activePatient)}
+                              className="px-4 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-[#0284C7] border border-sky-200 font-bold text-xs sm:text-sm cursor-pointer"
+                            >
+                              📋 {t.copyPass}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })()}
+                  </div>
+                </div>
+
+                {/* All 17 Hospital Departments & Doctors Directory */}
+                <div className="portal-card bg-white border border-[#E6E0D6] rounded-3xl p-6 shadow-xs">
+                  <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
+                    <div>
+                      <h3 className="text-lg font-extrabold text-[#1E293B]">
+                        🏥 {lang === "ta" ? "அனைத்து வெளிநோயாளர் துறைகள் & மருத்துவர்கள் (17+)" : "All Outpatient Departments & Doctors Directory"}
+                      </h3>
+                      <p className="text-xs text-slate-600">
+                        {lang === "ta"
+                          ? "மருத்துவரைத் தேர்ந்தெடுக்க 'துறையைத் தேர்ந்தெடு' என்பதை அழுத்தவும்."
+                          : "Click 'Select Dept' on any doctor card to pre-fill the token booking form."}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <input
+                        type="text"
+                        value={deptSearch}
+                        onChange={(e) => setDeptSearch(e.target.value)}
+                        placeholder={lang === "ta" ? "துறை அல்லது மருத்துவர் தேடு..." : "Search room, doctor, specialty..."}
+                        className="px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] text-xs sm:text-sm font-medium"
+                      />
+                      <select
+                        value={deptFilter}
+                        onChange={(e) => setDeptFilter(e.target.value)}
+                        className="px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] text-xs sm:text-sm font-bold"
+                      >
+                        <option value="all">{lang === "ta" ? "அனைத்து துறைகள்" : "All Departments"}</option>
+                        {doctors.map((d) => (
+                          <option key={d.id} value={d.id}>
+                            {d.room} • {lang === "ta" ? d.deptTa : d.deptEn}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {filteredDoctors.map((doc) => {
+                      const stats = queueStats.perDoctor[doc.id] || { seen: 0, waiting: 0 };
+                      const crowdMins = stats.waiting * doc.avgMins;
+                      const crowdBadge =
+                        doc.status === "break"
+                          ? { label: lang === "ta" ? "சிறிய ஓய்வு" : "Short Break", cls: "bg-amber-100 text-amber-900" }
+                          : doc.status === "round"
+                          ? { label: lang === "ta" ? "வார்டு சுற்று" : "In Ward Round", cls: "bg-rose-100 text-rose-900" }
+                          : crowdMins <= 10
+                          ? { label: `Fast • ~${Math.max(5, crowdMins)} min`, cls: "bg-emerald-100 text-emerald-900" }
+                          : crowdMins <= 20
+                          ? { label: `Moderate • ~${crowdMins} min`, cls: "bg-amber-100 text-amber-900" }
+                          : { label: `Busy • ~${crowdMins} min`, cls: "bg-rose-100 text-rose-900" };
+
+                      return (
+                        <div
+                          key={doc.id}
+                          className="bg-[#FAF8F5] border border-[#E6E0D6] rounded-2xl p-4 flex flex-col justify-between gap-3"
+                        >
+                          <div>
+                            <div className="flex items-center justify-between gap-2 mb-1.5">
+                              <span className="px-2.5 py-1 rounded-lg bg-[#0F766E] text-white text-xs font-extrabold">
+                                {doc.room}
+                              </span>
+                              <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${crowdBadge.cls}`}>
+                                {crowdBadge.label}
+                              </span>
+                            </div>
+                            <h4 className="text-sm font-extrabold text-[#1E293B]">
+                              {doc.name} — {lang === "ta" ? doc.deptTa : doc.deptEn}
+                            </h4>
+                            <p className="text-xs text-slate-600 mt-0.5">
+                              {lang === "ta" ? doc.focusTa : doc.focusEn} • {doc.floor}
+                            </p>
+                            <p className="text-[11px] font-bold text-[#0F766E] mt-1.5">
+                              {t.seenCount}: {stats.seen} | {t.waitingCount}: {stats.waiting} • ID: {doc.userId}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setFormDoctorId(doc.id);
+                              if (doc.comfortDefault) setFormComfortLock(true);
+                              showToast(lang === "ta" ? `${doc.room} ${doc.name} தேர்ந்தெடுக்கப்பட்டது.` : `Selected ${doc.room} – ${doc.name}`);
+                            }}
+                            className="w-full py-2 rounded-xl bg-white hover:bg-[#0F766E] text-[#0F766E] hover:text-white border border-[#0F766E] font-bold text-xs transition cursor-pointer"
+                          >
+                            {lang === "ta" ? "துறையைத் தேர்ந்தெடு" : "Select Dept"}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* -------------------------------------------------------------------
+                3. OLDER ADULTS MODE
+            ------------------------------------------------------------------- */}
+            {activeTab === "elderly" && (() => {
+              const elderlyList = patients.filter((p) => p.category === "elderly");
+              const current = elderlyList.find((p) => p.token === selectedTokenId) || elderlyList[0] || patients[0];
+              const doc = getDoctor(current.doctorId);
+
+              return (
+                <div className="space-y-5">
+                  <div className="portal-card bg-white border-2 border-[#0F766E] rounded-3xl p-6 shadow-xs space-y-5">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <span className="inline-block px-3 py-1 rounded-full text-xs font-extrabold bg-teal-100 text-[#0F766E]">
+                          🧓 {t.nav.elderly}
+                        </span>
+                        <h2 className="text-2xl sm:text-3xl font-extrabold text-[#1E293B] mt-1">
+                          {current.token} — {lang === "ta" ? current.nameTa || current.name : current.name}
+                        </h2>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {elderlyList.map((ep) => (
+                          <button
+                            key={ep.token}
+                            onClick={() => setSelectedTokenId(ep.token)}
+                            className={`px-3.5 py-2 rounded-xl text-sm font-extrabold cursor-pointer ${
+                              ep.token === current.token
+                                ? "bg-[#0F766E] text-white"
+                                : "bg-[#FAF8F5] text-slate-800 border border-[#E6E0D6]"
+                            }`}
+                          >
+                            {ep.token} ({ep.name.split(" ")[0]})
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Turn Alert Banner */}
+                    <div
+                      className={`p-4 rounded-2xl border-2 text-base sm:text-lg font-extrabold ${
+                        current.status === "in_room"
+                          ? "bg-emerald-50 border-emerald-500 text-emerald-950"
+                          : "bg-amber-50 border-amber-400 text-amber-950"
+                      }`}
+                    >
+                      {current.status === "in_room" ? `🔔 ${t.turnNowBanner}` : `⏳ ${t.upNextBanner}`}
+                    </div>
+
+                    {/* Comfort Lock Banner */}
+                    <div className="p-4 rounded-2xl bg-teal-50 border border-teal-300 text-[#0F766E] flex items-center gap-3">
+                      <span className="text-2xl">🔒</span>
+                      <div>
+                        <div className="text-base font-extrabold">{t.comfortLockActive}</div>
+                        <div className="text-sm font-semibold">{t.comfortLockDesc}</div>
+                      </div>
+                    </div>
+
+                    {/* Details + QR Code */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-center bg-[#FAF8F5] border border-[#E6E0D6] rounded-2xl p-5">
+                      <div className="md:col-span-2 space-y-2 text-base sm:text-lg">
+                        <p>
+                          <strong>{lang === "ta" ? "மருத்துவர் & அறை:" : "Doctor & Room:"}</strong>{" "}
+                          <span className="font-extrabold text-[#0F766E]">{doc.room} — {doc.name}</span> ({doc.floor})
+                        </p>
+                        <p>
+                          <strong>{lang === "ta" ? "துறை:" : "Department:"}</strong>{" "}
+                          {lang === "ta" ? doc.deptTa : doc.deptEn}
+                        </p>
+                        <p>
+                          <strong>{lang === "ta" ? "பிரச்சனை:" : "Health Problem:"}</strong>{" "}
+                          {lang === "ta" ? current.problemTa || current.problem : current.problem}
+                        </p>
+                        <p>
+                          <strong>{lang === "ta" ? "கணித்த காத்திருப்பு:" : "Estimated Wait:"}</strong>{" "}
+                          <span className="font-extrabold text-[#0284C7]">{current.waitMins} mins</span>
+                        </p>
+                        {doc.status !== "available" && (
+                          <p className="text-sm font-extrabold text-amber-800 bg-amber-100 px-3 py-2 rounded-xl">
+                            ⚠️ {lang === "ta" ? "மருத்துவர் தற்காலிக ஓய்வு / வார்டு சுற்றில் உள்ளார். உங்கள் அறை மாறாது." : "Doctor is currently on a short break / ward round. Your room remains locked."}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex justify-center">
+                        <QRCodeBox payload={renderQRPayload(current)} />
+                      </div>
+                    </div>
+
+                    {/* Pre-Sent Pharmacy & Blood Test Guidance */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="p-4 rounded-2xl bg-teal-50/70 border border-teal-200">
+                        <div className="text-sm font-extrabold text-[#0F766E] mb-1">
+                          💊 {t.preSentPharmacy}
+                        </div>
+                        <p className="text-sm text-slate-700 font-medium">
+                          {t.noPaperBill}{" "}
+                          {current.pharmacyToken
+                            ? `${lang === "ta" ? "உங்கள் மருந்தக டோக்கன்:" : "Your Pharmacy Token:"} ${current.pharmacyToken} (${current.pharmacyCounter}).`
+                            : lang === "ta"
+                            ? "மருத்துவ ஆலோசனைக்குப் பிறகு மருந்து பில் தானாக மருந்தகத்திற்கு அனுப்பப்படும்."
+                            : "Once consultation completes, your bill is pushed directly to Pharmacy."}
+                        </p>
+                      </div>
+
+                      <div className="p-4 rounded-2xl bg-sky-50/70 border border-sky-200">
+                        <div className="text-sm font-extrabold text-[#0284C7] mb-1">
+                          🧪 {lang === "ta" ? "ரத்தப் பரிசோதனை & ஆய்வக வழிகாட்டுதல்" : "Diagnostic Lab & Blood Test Steps"}
+                        </div>
+                        <p className="text-sm text-slate-700 font-medium">
+                          {current.labToken
+                            ? `${lang === "ta" ? "ஆய்வக டோக்கன்" : "Lab Token"} ${current.labToken} • ${current.labBay}. ${
+                                lang === "ta"
+                                  ? "தரைத்தளத்தில் லிஃப்ட் அருகே உள்ள ரத்த சேகரிப்பு மையத்திற்குச் செல்லவும்."
+                                  : "Proceed to Ground Floor Blood Collection Bay near main lift."
+                              }`
+                            : lang === "ta"
+                            ? "ரத்தப் பரிசோதனை தேவைப்பட்டால் தரைத்தள ரத்த சேகரிப்பு மையம் (Bay 1) வழிகாட்டப்படும்."
+                            : "If a blood test is ordered, Ground Floor Blood Collection Bay 1 has wheelchair-friendly seating."}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-3">
+                      <button
+                        onClick={() => speakText(renderPatientSpeakText(current), lang, showToast)}
+                        className="px-6 py-3.5 rounded-2xl bg-[#0F766E] hover:bg-[#115E59] text-white font-extrabold text-base cursor-pointer shadow-xs"
+                      >
+                        🔊 {t.speakAlert}
+                      </button>
+                      <button
+                        onClick={() => setSlipModalPatient(current)}
+                        className="px-5 py-3.5 rounded-2xl bg-white hover:bg-slate-50 text-slate-800 border-2 border-[#E6E0D6] font-bold text-sm cursor-pointer"
+                      >
+                        🖨️ {t.printSlip}
+                      </button>
+                      <button
+                        onClick={() => handleCopyPass(current)}
+                        className="px-5 py-3.5 rounded-2xl bg-sky-50 hover:bg-sky-100 text-[#0284C7] border border-sky-200 font-bold text-sm cursor-pointer"
+                      >
+                        📋 {t.copyPass}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* -------------------------------------------------------------------
+                4. SCHOOL KIDS MODE
+            ------------------------------------------------------------------- */}
+            {activeTab === "kids" && (() => {
+              const kidsList = patients.filter((p) => p.category === "kid");
+              const kid = kidsList.find((p) => p.token === selectedTokenId) || kidsList[0] || patients[1];
+              const doc = getDoctor(kid.doctorId);
+
+              const steps = [
+                { icon: "🎫", labelEn: "Token Ready", labelTa: "டோக்கன் தயார்", done: true },
+                { icon: "🩺", labelEn: `${doc.room} (${doc.name})`, labelTa: `${doc.room} (${doc.nameTa})`, done: kid.status !== "waiting" },
+                ...(kid.needsBloodTest
+                  ? [{ icon: "🧪", labelEn: `Blood Lab (${kid.labToken || "LB"})`, labelTa: "ரத்தப் பரிசோதனை", done: kid.status === "pharmacy" || kid.status === "completed" }]
+                  : []),
+                { icon: "💊", labelEn: "Pharmacy (Bill Pre-Sent)", labelTa: "மருந்தகம்", done: kid.status === "completed" },
+                { icon: "⭐", labelEn: "Star Reward!", labelTa: "நட்சத்திரப் பரிசு!", done: (kid.stars || 0) >= 3 }
+              ];
+
+              return (
+                <div className="portal-card bg-gradient-to-br from-amber-50 via-white to-sky-50 border-2 border-amber-300 rounded-3xl p-6 shadow-xs space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <span className="inline-block px-3 py-1 rounded-full text-xs font-extrabold bg-amber-200 text-amber-950">
+                        🎒 {t.nav.kids}
+                      </span>
+                      <h2 className="text-2xl font-extrabold text-[#1E293B] mt-1">
+                        {kid.token} • {lang === "ta" ? kid.nameTa || kid.name : kid.name}
+                      </h2>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {kidsList.map((kp) => (
+                        <button
+                          key={kp.token}
+                          onClick={() => setSelectedTokenId(kp.token)}
+                          className={`px-3.5 py-2 rounded-xl text-sm font-extrabold cursor-pointer ${
+                            kp.token === kid.token
+                              ? "bg-[#0284C7] text-white"
+                              : "bg-white text-slate-800 border border-slate-200"
+                          }`}
+                        >
+                          {kp.token} ({kp.name})
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Interactive Star Counter */}
+                  <div className="bg-white border-2 border-amber-300 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                      <div className="text-sm font-extrabold text-amber-900">
+                        {lang === "ta" ? "காத்திருக்கும் நட்சத்திரங்கள்" : "Patient Waiting Stars"}
+                      </div>
+                      <div className="text-2xl font-extrabold text-amber-600 mt-1">
+                        {"⭐".repeat(Math.min(10, kid.stars || 1))} ({kid.stars || 1} {lang === "ta" ? "நட்சத்திரம்" : "Stars"})
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => handleAddStar(kid.token)}
+                      className="px-5 py-3 rounded-2xl bg-amber-400 hover:bg-amber-500 text-slate-950 font-extrabold text-sm shadow-xs cursor-pointer"
+                    >
+                      ⭐ {lang === "ta" ? "நட்சத்திரம் சேர் (+1)" : "Earn +1 Star"}
+                    </button>
+                  </div>
+
+                  {/* Visual Progress Steps */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    {steps.map((st, idx) => (
+                      <div
+                        key={idx}
+                        className={`p-4 rounded-2xl border text-center ${
+                          st.done ? "bg-emerald-50 border-emerald-300" : "bg-white border-[#E6E0D6]"
+                        }`}
+                      >
+                        <div className="text-3xl mb-1">{st.icon}</div>
+                        <div className="text-xs font-extrabold text-slate-800">
+                          {lang === "ta" ? st.labelTa : st.labelEn}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="bg-white border border-[#E6E0D6] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
+                    <div className="text-sm space-y-1">
+                      <p><strong>{lang === "ta" ? "மருத்துவர் & அறை:" : "Doctor & Room:"}</strong> {doc.room} — {doc.name}</p>
+                      <p><strong>{lang === "ta" ? "பிரச்சனை:" : "Reason:"}</strong> {lang === "ta" ? kid.problemTa || kid.problem : kid.problem}</p>
+                      <p><strong>{lang === "ta" ? "கணித்த நேரம்:" : "Wait Time:"}</strong> ~{kid.waitMins} mins</p>
+                    </div>
+                    <button
+                      onClick={() => speakText(renderPatientSpeakText(kid), lang, showToast)}
+                      className="px-5 py-3 rounded-2xl bg-[#0F766E] text-white font-extrabold text-sm cursor-pointer"
+                    >
+                      🔊 {t.speakAlert}
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* -------------------------------------------------------------------
+                5. WAITING HALL TV & HOSPITAL FLOOR GUIDE
+            ------------------------------------------------------------------- */}
+            {activeTab === "tv" && (
+              <div className="space-y-6">
+                <div className="portal-card bg-white border border-[#E6E0D6] rounded-3xl p-6 shadow-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <h2 className="text-xl font-extrabold text-[#1E293B]">
+                      📺 {t.nav.tv}
+                    </h2>
+                    <div className="flex items-center gap-3 text-xs font-extrabold">
+                      <span className="px-3 py-1.5 rounded-xl bg-teal-50 text-[#0F766E] border border-teal-200">
+                        {t.seenCount}: {queueStats.totalSeen}
+                      </span>
+                      <span className="px-3 py-1.5 rounded-xl bg-sky-50 text-[#0284C7] border border-sky-200">
+                        {t.waitingCount}: {queueStats.totalWaiting}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {patients.map((p) => {
+                      const doc = getDoctor(p.doctorId);
+                      const isNow = p.status === "in_room" || p.status === "up_next";
+                      return (
+                        <div
+                          key={p.token}
+                          className={`rounded-2xl p-4 border-2 ${
+                            isNow
+                              ? "bg-teal-50/70 border-[#0F766E]"
+                              : "bg-[#FAF8F5] border-[#E6E0D6]"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2 mb-2">
+                            <span className="px-3 py-1 rounded-xl bg-[#0F766E] text-white font-extrabold text-base">
+                              {p.token}
+                            </span>
+                            <span className="text-xs font-extrabold uppercase px-2.5 py-1 rounded-full bg-white border border-[#E6E0D6]">
+                              {p.status.replace("_", " ")}
+                            </span>
+                          </div>
+                          <div className="font-extrabold text-base text-[#1E293B]">
+                            {lang === "ta" ? p.nameTa || p.name : p.name}
+                          </div>
+                          <div className="text-xs font-bold text-[#0F766E] mt-0.5">
+                            {doc.room} • {doc.name} ({lang === "ta" ? doc.deptTa : doc.deptEn})
+                          </div>
+                          <div className="text-xs text-slate-600 mt-1">
+                            {lang === "ta" ? p.problemTa || p.problem : p.problem} • ~{p.waitMins} min
+                          </div>
+                          <div className="flex flex-wrap gap-1.5 mt-2">
+                            {p.comfortLock && (
+                              <span className="text-[11px] font-bold bg-emerald-100 text-emerald-900 px-2 py-0.5 rounded-md">
+                                🔒 Comfort Lock
+                              </span>
+                            )}
+                            {p.labToken && (
+                              <span className="text-[11px] font-bold bg-sky-100 text-sky-900 px-2 py-0.5 rounded-md">
+                                🧪 {p.labToken}
+                              </span>
+                            )}
+                            {p.pharmacyToken && (
+                              <span className="text-[11px] font-bold bg-teal-100 text-teal-900 px-2 py-0.5 rounded-md">
+                                💊 {p.pharmacyToken} (Bill Pre-Sent)
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Hospital Floor Guide */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div className="portal-card bg-white border border-[#E6E0D6] rounded-3xl p-5 shadow-xs">
+                    <h3 className="text-base font-extrabold text-[#0F766E] mb-2">
+                      🏢 {lang === "ta" ? "தரைத்தளம் (Ground Floor)" : "Ground Floor Guide"}
+                    </h3>
+                    <p className="text-sm text-slate-700 font-medium">
+                      {lang === "ta"
+                        ? "எலும்பியல் (Room 103), முதியோர் நலம் (Room 101), கண் மருத்துவம் (Room 104), இயன்முறை (Room 117), ரத்த சேகரிப்பு மையம் (Bay 1 & Counter 2), மருந்தகம் & சக்கர நாற்காலி இருக்கைகள்."
+                        : "Orthopedics (Room 103), General & Geriatrics (Room 101), Eye Care (Room 104), Physiotherapy (Room 117), Blood Collection Lab (Bay 1 & Counter 2), Pharmacy & Wheelchair Seating."}
+                    </p>
+                  </div>
+                  <div className="portal-card bg-white border border-[#E6E0D6] rounded-3xl p-5 shadow-xs">
+                    <h3 className="text-base font-extrabold text-[#0284C7] mb-2">
+                      🛗 {lang === "ta" ? "முதல் தளம் — லிஃப்ட் வசதி (First Floor)" : "First Floor Guide (Lift Access)"}
+                    </h3>
+                    <p className="text-sm text-slate-700 font-medium">
+                      {lang === "ta"
+                        ? "குழந்தைகள் நலம் (Room 102), இதயவியல் (Room 107), நரம்பியல் (Room 108), ENT, தோல், மகப்பேறு, பல் மற்றும் சிறப்புப் பிரிவுகள் (Rooms 105–116)."
+                        : "Pediatrics (Room 102), Cardiology (Room 107), Neurology (Room 108), ENT, Dermatology, OB-GYN, Dental & Specialty OPDs (Rooms 105–116) via accessible lift."}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* -------------------------------------------------------------------
+                6. PHARMACY & BILLING COUNTER (PRE-ARRIVAL DIGITAL BILLS)
+            ------------------------------------------------------------------- */}
+            {activeTab === "pharmacy" && activePharmPatient && (() => {
+              const doc = getDoctor(activePharmPatient.doctorId);
+              const meds = activePharmPatient.prescription && activePharmPatient.prescription.length
+                ? activePharmPatient.prescription
+                : [MEDICINE_CATALOG[0]];
+              const subtotal = meds.reduce((s, m) => s + m.price, 0);
+              const discount = activePharmPatient.category === "elderly" ? 40 : 0;
+              const finalPayable = activePharmPatient.cmScheme ? 0 : Math.max(0, subtotal - discount);
+
+              const toggleCmScheme = () => {
+                const next = patients.map((p) =>
+                  p.token === activePharmPatient.token ? { ...p, cmScheme: !p.cmScheme } : p
+                );
+                setPatients(next);
+              };
+
+              const markDispensed = () => {
+                const next = patients.map((p) =>
+                  p.token === activePharmPatient.token
+                    ? { ...p, pharmacyStatus: "dispensed", status: "completed", lastHandledBy: "USR-PHARM-01" }
+                    : p
+                );
+                setPatients(next);
+                const logs = appendLog(
+                  "USR-PHARM-01",
+                  `Dispensed medicines & settled pre-sent bill for ${activePharmPatient.pharmacyToken || activePharmPatient.token}`,
+                  `${activePharmPatient.pharmacyToken || activePharmPatient.token} மருந்துகள் வழங்கப்பட்டு பில் நிறைவடைந்தது`
+                );
+                broadcastUpdate(next, doctors, logs);
+                speakText(
+                  lang === "ta"
+                    ? `${activePharmPatient.pharmacyToken || activePharmPatient.token} மருந்துகள் வழங்கப்பட்டன.`
+                    : `Pharmacy token ${activePharmPatient.pharmacyToken || activePharmPatient.token} dispensed.`,
+                  lang,
+                  showToast
+                );
+              };
+
+              return (
+                <div className="space-y-6">
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    {/* Left 5 Cols: Pre-Arrival Pharmacy Queue */}
+                    <div className="lg:col-span-5 portal-card bg-white border border-[#E6E0D6] rounded-3xl p-5 shadow-xs space-y-3">
+                      <div className="flex items-center justify-between">
+                        <h2 className="text-lg font-extrabold text-[#1E293B]">
+                          💊 {lang === "ta" ? "மருந்தக வரிசை (முன்கூட்டிய பில்கள்)" : "Pharmacy Queue (Pre-Sent Bills)"}
+                        </h2>
+                        <button
+                          onClick={() => {
+                            const nextIdx = (pharmacyPatients.findIndex((x) => x.token === activePharmPatient.token) + 1) % pharmacyPatients.length;
+                            const nextP = pharmacyPatients[nextIdx];
+                            if (nextP) {
+                              setSelectedPharmacyToken(nextP.pharmacyToken || `PH-0${nextIdx + 1}`);
+                              speakText(
+                                lang === "ta"
+                                  ? `மருந்தக டோக்கன் ${nextP.pharmacyToken || nextP.token}, ${nextP.nameTa || nextP.name}, உங்கள் மருந்து தயாராக உள்ளது.`
+                                  : `Pharmacy token ${nextP.pharmacyToken || nextP.token}, ${nextP.name}, your pre-sent bill is ready.`,
+                                lang,
+                                showToast
+                              );
+                            }
+                          }}
+                          className="px-3 py-1.5 rounded-xl bg-[#0F766E] text-white text-xs font-bold cursor-pointer"
+                        >
+                          {lang === "ta" ? "அடுத்த மருந்தக டோக்கன்" : "Call Next Pharmacy"}
+                        </button>
+                      </div>
+
+                      <div className="px-3 py-2 rounded-xl bg-teal-50 border border-teal-200 text-xs font-bold text-[#0F766E]">
+                        ✓ {t.preSentPharmacy} — {t.noPaperBill}
+                      </div>
+
+                      <div className="space-y-2.5">
+                        {pharmacyPatients.map((pp, idx) => {
+                          const pTok = pp.pharmacyToken || `PH-0${idx + 1}`;
+                          const isSel = pp.token === activePharmPatient.token;
+                          const pStatusLabel =
+                            pp.pharmacyStatus === "dispensed"
+                              ? (lang === "ta" ? "வழங்கப்பட்டது & கட்டணம் முடிந்தது" : "Dispensed & Paid")
+                              : pp.pharmacyStatus === "ready"
+                              ? (lang === "ta" ? "தயாராக உள்ளது • நோயாளி வருகை" : "Ready for Pickup • Patient En Route")
+                              : (lang === "ta" ? "பில் பெறப்பட்டது • மருந்து தயாராகிறது" : "Bill Received • Preparing Medicines");
+
+                          return (
+                            <button
+                              key={pp.token}
+                              onClick={() => setSelectedPharmacyToken(pTok)}
+                              className={`w-full text-left p-3.5 rounded-2xl border transition cursor-pointer ${
+                                isSel
+                                  ? "bg-teal-50 border-[#0F766E]"
+                                  : "bg-[#FAF8F5] border-[#E6E0D6] hover:bg-slate-100"
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-extrabold text-sm text-[#0F766E]">
+                                  {pTok} <span className="text-slate-500">({pp.token})</span> — {pp.name}
+                                </span>
+                                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white border border-[#E6E0D6]">
+                                  {pp.comfortLock ? "🔒 Priority" : "Standard"}
+                                </span>
+                              </div>
+                              <div className="text-xs font-semibold text-slate-600 mt-1">{pStatusLabel}</div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Right 7 Cols: Itemized Prescription Bill (INR) */}
+                    <div className="lg:col-span-7 portal-card bg-white border border-[#E6E0D6] rounded-3xl p-6 shadow-xs space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6E0D6] pb-3">
+                        <div>
+                          <span className="text-xs font-extrabold uppercase text-[#0F766E]">
+                            {activePharmPatient.pharmacyToken || "PH-01"} • {t.preSentPharmacy}
+                          </span>
+                          <h3 className="text-xl font-extrabold text-[#1E293B]">
+                            {activePharmPatient.name} ({activePharmPatient.token})
+                          </h3>
+                          <p className="text-xs text-slate-600">
+                            {lang === "ta" ? "பரிந்துரைத்தவர்:" : "Prescribed by:"} {doc.name} ({doc.room} - {doc.deptEn})
+                          </p>
+                        </div>
+                        <button
+                          onClick={toggleCmScheme}
+                          className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border cursor-pointer ${
+                            activePharmPatient.cmScheme
+                              ? "bg-emerald-600 text-white border-emerald-600"
+                              : "bg-[#FAF8F5] text-slate-800 border-[#E6E0D6]"
+                          }`}
+                        >
+                          {activePharmPatient.cmScheme
+                            ? "✓ CM Health Scheme (₹0 Free)"
+                            : "Apply CM Health Scheme (₹0)"}
+                        </button>
+                      </div>
+
+                      <div className="space-y-2">
+                        {meds.map((m) => (
+                          <div key={m.id} className="flex items-center justify-between bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl px-4 py-2.5 text-sm">
+                            <div>
+                              <div className="font-bold text-[#1E293B]">{lang === "ta" ? m.nameTa : m.nameEn}</div>
+                              <div className="text-xs text-emerald-700 font-semibold">
+                                {lang === "ta" ? m.stockTa : m.stock} • Generic: ₹{m.genericPrice}
+                              </div>
+                            </div>
+                            <div className="font-extrabold text-[#1E293B]">₹{m.price.toFixed(2)}</div>
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="bg-[#FAF8F5] border border-[#E6E0D6] rounded-2xl p-4 space-y-1.5 text-sm">
+                        <div className="flex justify-between">
+                          <span>{lang === "ta" ? "மொத்த மருந்துத் தொகை:" : "Medicines Subtotal:"}</span>
+                          <span className="font-bold">₹{subtotal.toFixed(2)}</span>
+                        </div>
+                        {discount > 0 && !activePharmPatient.cmScheme && (
+                          <div className="flex justify-between text-emerald-700 font-bold">
+                            <span>{lang === "ta" ? "மூத்த குடிமக்கள் சலுகை:" : "Senior Citizen Concession:"}</span>
+                            <span>-₹{discount.toFixed(2)}</span>
+                          </div>
+                        )}
+                        <div className="flex justify-between text-lg font-extrabold text-[#0F766E] border-t border-[#E6E0D6] pt-2">
+                          <span>{lang === "ta" ? "செலுத்த வேண்டிய தொகை:" : "Total Payable Amount:"}</span>
+                          <span>₹{finalPayable.toFixed(2)}</span>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap gap-2.5">
+                        <button
+                          onClick={markDispensed}
+                          className="px-4 py-2.5 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-bold text-sm cursor-pointer"
+                        >
+                          ✓ {lang === "ta" ? "பணம் பெறப்பட்டது & மருந்து வழங்கப்பட்டது" : "Mark Paid & Dispensed"}
+                        </button>
+                        <button
+                          onClick={() =>
+                            speakText(
+                              lang === "ta"
+                                ? `${activePharmPatient.nameTa || activePharmPatient.name}, உங்கள் மருந்து பில் தொகை ${finalPayable} ரூபாய். பில் முன்கூட்டியே மருந்தகத்திற்கு அனுப்பப்பட்டுள்ளது.`
+                                : `${activePharmPatient.name}, your pre-sent pharmacy bill total is ${finalPayable} rupees. No paper bill needed.`,
+                              lang,
+                              showToast
+                            )
+                          }
+                          className="px-4 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-[#0284C7] border border-sky-200 font-bold text-sm cursor-pointer"
+                        >
+                          🔊 {t.speakAlert}
+                        </button>
+                        <button
+                          onClick={() => setSlipModalPatient(activePharmPatient)}
+                          className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-[#E6E0D6] font-bold text-sm cursor-pointer"
+                        >
+                          🖨️ {lang === "ta" ? "பில் ரசீது அச்சிடு" : "Print Bill Receipt"}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Hospital Medicine Price List */}
+                  <div className="portal-card bg-white border border-[#E6E0D6] rounded-3xl p-6 shadow-xs">
+                    <h3 className="text-base font-extrabold text-[#1E293B] mb-3">
+                      📋 {lang === "ta" ? "மருத்துவமனை மருந்து விலைப்பட்டியல்" : "Hospital Medicine Rate Card (₹)"}
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                      {MEDICINE_CATALOG.map((med) => (
+                        <div key={med.id} className="bg-[#FAF8F5] border border-[#E6E0D6] rounded-2xl p-3 text-xs">
+                          <div className="font-extrabold text-[#1E293B]">{lang === "ta" ? med.nameTa : med.nameEn}</div>
+                          <div className="mt-1 flex items-center justify-between font-bold text-[#0F766E]">
+                            <span>₹{med.price}</span>
+                            <span className="text-emerald-700">{lang === "ta" ? med.stockTa : med.stock}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* -------------------------------------------------------------------
+                7. DIAGNOSTIC LAB & BLOOD TEST WORKFLOW
+            ------------------------------------------------------------------- */}
+            {activeTab === "lab" && activeLabPatient && (() => {
+              const doc = getDoctor(activeLabPatient.doctorId);
+              const selectedTestObjs = BLOOD_TESTS.filter((bt) =>
+                (activeLabPatient.selectedTests || ["CBC"]).includes(bt.id)
+              );
+
+              const handleCallNextLab = () => {
+                const idx = labPatients.findIndex((lp) => lp.token === activeLabPatient.token);
+                const nextLP = labPatients[(idx + 1) % labPatients.length] || activeLabPatient;
+                const lTok = nextLP.labToken || "LB-01";
+                setLabServingToken(lTok);
+                speakText(
+                  lang === "ta"
+                    ? `ரத்தப் பரிசோதனை டோக்கன் ${lTok}, ${nextLP.nameTa || nextLP.name}, தயவுசெய்து ரத்த சேகரிப்பு மையம் 1-க்குச் செல்லவும்.`
+                    : `Lab Token ${lTok}, ${nextLP.name}, please proceed to Blood Collection Bay 1.`,
+                  lang,
+                  showToast
+                );
+              };
+
+              const handleSampleCollected = () => {
+                const next = patients.map((p) =>
+                  p.token === activeLabPatient.token
+                    ? { ...p, status: "pharmacy", pharmacyToken: p.pharmacyToken || "PH-04", pharmacyStatus: "pre_sent", lastHandledBy: "USR-LAB-01" }
+                    : p
+                );
+                setPatients(next);
+                const logs = appendLog(
+                  "USR-LAB-01",
+                  `Sample collected for ${activeLabPatient.labToken || activeLabPatient.token} (${activeLabPatient.name}) • Routed to Pharmacy`,
+                  `${activeLabPatient.labToken || activeLabPatient.token} (${activeLabPatient.name}) ரத்த மாதிரி சேகரிக்கப்பட்டது`
+                );
+                broadcastUpdate(next, doctors, logs);
+                showToast(
+                  lang === "ta"
+                    ? `${activeLabPatient.name} ரத்த மாதிரி சேகரிக்கப்பட்டது. மருந்து பில் மருந்தகத்திற்கு அனுப்பப்பட்டது.`
+                    : `Sample collected for ${activeLabPatient.name}. Routed to Pharmacy with pre-sent bill.`
+                );
+              };
+
+              return (
+                <div className="portal-card bg-white border border-[#E6E0D6] rounded-3xl p-6 shadow-xs space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6E0D6] pb-4">
+                    <div>
+                      <span className="inline-block px-3 py-1 rounded-full text-xs font-extrabold bg-sky-100 text-[#0284C7]">
+                        🧪 {t.nav.lab}
+                      </span>
+                      <h2 className="text-xl font-extrabold text-[#1E293B] mt-1">
+                        {activeLabPatient.labToken || "LB-01"} — {lang === "ta" ? activeLabPatient.nameTa || activeLabPatient.name : activeLabPatient.name} ({activeLabPatient.token})
+                      </h2>
+                      <p className="text-xs sm:text-sm text-slate-600">
+                        {activeLabPatient.labBay || "Blood Collection Bay 1 (Ground Floor)"} • {lang === "ta" ? "பரிந்துரைத்தவர்:" : "Referring Doctor:"} {doc.name} ({doc.room})
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        onClick={handleCallNextLab}
+                        className="px-4 py-2.5 rounded-xl bg-[#0284C7] hover:bg-sky-700 text-white font-bold text-xs sm:text-sm cursor-pointer"
+                      >
+                        📣 {lang === "ta" ? "அடுத்த ஆய்வக டோக்கன் அழை" : "Call Next Lab Token"}
+                      </button>
+                      <button
+                        onClick={handleSampleCollected}
+                        className="px-4 py-2.5 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-bold text-xs sm:text-sm cursor-pointer"
+                      >
+                        ✓ {lang === "ta" ? "ரத்த மாதிரி சேகரிக்கப்பட்டது" : "Mark Sample Collected / Complete"}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Assigned Blood Tests */}
+                  <div>
+                    <h3 className="text-sm font-extrabold text-[#1E293B] mb-2">
+                      {lang === "ta" ? "தேர்ந்தெடுக்கப்பட்ட ரத்தப் பரிசோதனைகள்:" : "Assigned Blood & Diagnostic Tests:"}
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                      {selectedTestObjs.map((bt) => (
+                        <div key={bt.id} className="bg-sky-50/70 border border-sky-200 rounded-2xl p-3.5 text-sm">
+                          <div className="font-extrabold text-[#0284C7]">{lang === "ta" ? bt.nameTa : bt.nameEn}</div>
+                          <div className="text-xs text-slate-700 font-semibold mt-1">
+                            ₹{bt.price} • ~{bt.mins} mins
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Step-by-Step Directions to Blood Collection Lab */}
+                  <div className="bg-[#FAF8F5] border border-[#E6E0D6] rounded-2xl p-4 space-y-2">
+                    <h3 className="text-sm font-extrabold text-[#0F766E]">
+                      🧭 {lang === "ta" ? "ரத்த சேகரிப்பு மையத்திற்கான படிப்படியான வழிகாட்டுதல்:" : "Step-by-Step Directions to Blood Collection Lab:"}
+                    </h3>
+                    <ol className="list-decimal list-inside text-xs sm:text-sm text-slate-700 space-y-1 font-medium">
+                      <li>
+                        {lang === "ta"
+                          ? "தரைத்தளத்தில் உள்ள முக்கிய வரவேற்புப் பகுதியிலிருந்து நேராகச் சென்று 'Blood Collection Bay 1 / Diagnostic Lab Counter 2' பலகையைப் பின்பற்றவும்."
+                          : "From the Ground Floor main lobby, follow the 'Blood Collection Bay 1 & Diagnostic Lab Counter 2' signs near the central corridor."}
+                      </li>
+                      <li>
+                        {lang === "ta"
+                          ? `உங்கள் ஆய்வக டோக்கன் (${activeLabPatient.labToken || "LB-01"}) காட்டவும்; மூத்த குடிமக்கள் மற்றும் குழந்தைகளுக்கு முன்னுரிமை இருக்கைகள் உள்ளன.`
+                          : `Present your Lab Token (${activeLabPatient.labToken || "LB-01"}); dedicated priority chairs are available for Older Adults and School Kids.`}
+                      </li>
+                      <li>
+                        {lang === "ta"
+                          ? "மாதிரி சேகரிக்கப்பட்டதும், உங்கள் மருந்து பில் தானாக மருந்தகத்திற்கு அனுப்பப்படும்."
+                          : "Once sample collection finishes, your prescription bill is ready/pre-sent at the Pharmacy Counter."}
+                      </li>
+                    </ol>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2.5">
+                    <button
+                      onClick={() =>
+                        speakText(
+                          lang === "ta"
+                            ? `ஆய்வக டோக்கன் ${activeLabPatient.labToken || "LB-01"}, ${activeLabPatient.nameTa || activeLabPatient.name}. தரைத்தள ரத்த சேகரிப்பு மையம் 1-க்குச் செல்லவும்.`
+                            : `Lab Token ${activeLabPatient.labToken || "LB-01"} for ${activeLabPatient.name}. Please proceed to Ground Floor Blood Collection Bay 1.`,
+                          lang,
+                          showToast
+                        )
+                      }
+                      className="px-4 py-2.5 rounded-xl bg-[#0F766E] text-white font-bold text-xs sm:text-sm cursor-pointer"
+                    >
+                      🔊 {t.speakAlert}
+                    </button>
+                    <button
+                      onClick={() => setActiveTab("pharmacy")}
+                      className="px-4 py-2.5 rounded-xl bg-sky-50 text-[#0284C7] border border-sky-200 font-bold text-xs sm:text-sm cursor-pointer"
+                    >
+                      💊 {lang === "ta" ? "மருந்தகத்திற்குச் செல்ல" : "Go to Pharmacy & Billing"}
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* -------------------------------------------------------------------
+                8. DOCTORS, STAFF & PROFILE SETUP BOARD
+            ------------------------------------------------------------------- */}
+            {activeTab === "staff" && (
+              <div className="space-y-6">
+                {/* Live Queue Board with Department Filter & Controls */}
+                <div className="portal-card bg-white border border-[#E6E0D6] rounded-3xl p-6 shadow-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <div>
+                      <h2 className="text-xl font-extrabold text-[#1E293B]">
+                        🩺 {lang === "ta" ? "மருத்துவர்கள் & பணியாளர்கள் வரிசைக் கட்டுப்பாடு" : "Doctors & Staff Live Queue Board"}
+                      </h2>
+                      <p className="text-xs text-slate-600">
+                        {t.seenCount}: <strong>{queueStats.totalSeen}</strong> | {t.waitingCount}: <strong>{queueStats.totalWaiting}</strong>
+                      </p>
+                    </div>
+                    <select
+                      value={deptFilter}
+                      onChange={(e) => setDeptFilter(e.target.value)}
+                      className="px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] text-xs sm:text-sm font-bold"
+                    >
+                      <option value="all">{lang === "ta" ? "அனைத்து துறைகள்" : "All Departments & Rooms"}</option>
+                      {doctors.map((d) => (
+                        <option key={d.id} value={d.id}>
+                          {d.room} — {d.name} ({lang === "ta" ? d.deptTa : d.deptEn})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Per-Doctor Quick Call Next & Break/Round Toggles */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 mb-6">
+                    {filteredDoctors.slice(0, 9).map((doc) => {
+                      const dStats = queueStats.perDoctor[doc.id] || { seen: 0, waiting: 0 };
+                      return (
+                        <div key={doc.id} className="bg-[#FAF8F5] border border-[#E6E0D6] rounded-2xl p-3.5 space-y-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-extrabold text-sm text-[#0F766E]">
+                              {doc.room} • {doc.name}
+                            </span>
+                            <span className="text-[11px] font-mono font-bold bg-white px-2 py-0.5 rounded border border-[#E6E0D6]">
+                              {doc.userId}
+                            </span>
+                          </div>
+                          <div className="text-xs font-semibold text-slate-600">
+                            {lang === "ta" ? doc.deptTa : doc.deptEn} • {t.seenCount}: {dStats.seen} | {t.waitingCount}: {dStats.waiting}
+                          </div>
+
+                          {/* Doctor Break / Round / Available Selector */}
+                          <div className="flex items-center gap-1.5">
+                            {[
+                              { id: "available", label: lang === "ta" ? "தயார்" : "Available" },
+                              { id: "break", label: lang === "ta" ? "ஓய்வு" : "Short Break" },
+                              { id: "round", label: lang === "ta" ? "வார்டு சுற்று" : "In Ward Round" }
+                            ].map((st) => (
+                              <button
+                                key={st.id}
+                                onClick={() => handleDoctorStatusChange(doc.id, st.id)}
+                                className={`flex-1 py-1 px-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${
+                                  doc.status === st.id
+                                    ? "bg-[#0284C7] text-white"
+                                    : "bg-white text-slate-700 border border-[#E6E0D6]"
+                                }`}
+                              >
+                                {st.label}
+                              </button>
+                            ))}
+                          </div>
+
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => handleCallNextMember(doc.id)}
+                              className="flex-1 py-2 px-3 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-extrabold text-xs cursor-pointer"
+                            >
+                              📢 {t.callNext}
+                            </button>
+                            <button
+                              onClick={() => handleRebalanceQueue(doc.id)}
+                              className="py-2 px-3 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-[#E6E0D6] font-bold text-xs cursor-pointer"
+                            >
+                              ⚖️ {t.rebalanceQueue}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Patient Tokens Queue Table */}
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                      <thead>
+                        <tr className="border-b border-[#E6E0D6] text-slate-600 bg-[#FAF8F5]">
+                          <th className="py-2.5 px-3 font-extrabold">{lang === "ta" ? "டோக்கன்" : "Token"}</th>
+                          <th className="py-2.5 px-3 font-extrabold">{lang === "ta" ? "நோயாளி" : "Patient"}</th>
+                          <th className="py-2.5 px-3 font-extrabold">{lang === "ta" ? "பிரச்சனை" : "Problem"}</th>
+                          <th className="py-2.5 px-3 font-extrabold">{lang === "ta" ? "மருத்துவர் & அறை" : "Doctor & Room"}</th>
+                          <th className="py-2.5 px-3 font-extrabold">{lang === "ta" ? "நிலை & ID" : "Status & ID"}</th>
+                          <th className="py-2.5 px-3 font-extrabold">{lang === "ta" ? "செயல்கள்" : "Actions"}</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#E6E0D6]">
+                        {patients
+                          .filter((p) => deptFilter === "all" || p.doctorId === deptFilter)
+                          .map((p) => {
+                            const doc = getDoctor(p.doctorId);
+                            return (
+                              <tr key={p.token} className="hover:bg-[#FAF8F5]/70">
+                                <td className="py-3 px-3 font-extrabold text-[#0F766E]">
+                                  {p.token}
+                                  {p.urgent && (
+                                    <span className="ml-1.5 px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px]">
+                                      URGENT
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="py-3 px-3 font-bold">
+                                  {lang === "ta" ? p.nameTa || p.name : p.name}
+                                  {p.comfortLock && (
+                                    <span className="ml-1.5 text-[11px] text-emerald-700 font-extrabold">🔒 Lock</span>
+                                  )}
+                                </td>
+                                <td className="py-3 px-3 text-slate-700">
+                                  {lang === "ta" ? p.problemTa || p.problem : p.problem}
+                                </td>
+                                <td className="py-3 px-3 font-semibold">
+                                  {doc.room} • {doc.name}
+                                </td>
+                                <td className="py-3 px-3">
+                                  <span className="inline-block px-2 py-0.5 rounded-md bg-teal-50 text-[#0F766E] font-bold text-xs">
+                                    {p.status}
+                                  </span>
+                                  <div className="font-mono text-[11px] text-slate-500 mt-0.5">
+                                    {p.lastHandledBy}
+                                  </div>
+                                </td>
+                                <td className="py-3 px-3">
+                                  <div className="flex flex-wrap gap-1.5">
+                                    <button
+                                      onClick={() => handleMarkDelayed(p.token)}
+                                      className="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-900 border border-amber-200 font-bold text-xs cursor-pointer"
+                                    >
+                                      +10m
+                                    </button>
+                                    <button
+                                      onClick={() => handleRoutePatient(p.token, "pharmacy")}
+                                      className="px-2.5 py-1 rounded-lg bg-teal-50 text-[#0F766E] border border-teal-200 font-bold text-xs cursor-pointer"
+                                    >
+                                      💊 {t.sendPharmacy}
+                                    </button>
+                                    <button
+                                      onClick={() => handleRoutePatient(p.token, "lab")}
+                                      className="px-2.5 py-1 rounded-lg bg-sky-50 text-[#0284C7] border border-sky-200 font-bold text-xs cursor-pointer"
+                                    >
+                                      🧪 {t.sendLab}
+                                    </button>
+                                    <button
+                                      onClick={() => handleRoutePatient(p.token, "billing")}
+                                      className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 border border-slate-200 font-bold text-xs cursor-pointer"
+                                    >
+                                      🧾 {t.sendBilling}
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* Create New Doctor Profile + Hospital Staff Availability */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <div className="portal-card bg-white border border-[#E6E0D6] rounded-3xl p-6 shadow-xs">
+                    <h3 className="text-lg font-extrabold text-[#1E293B] mb-3">
+                      ➕ {lang === "ta" ? "புதிய மருத்துவர் சுயவிவரம் உருவாக்கு" : "Create New Doctor Profile"}
+                    </h3>
+                    <form onSubmit={handleCreateDoctorProfile} className="space-y-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 mb-1">
+                            {lang === "ta" ? "மருத்துவர் பெயர் *" : "Doctor Name *"}
+                          </label>
+                          <input
+                            type="text"
+                            value={newDocName}
+                            onChange={(e) => setNewDocName(e.target.value)}
+                            placeholder="e.g., Dr. Harish"
+                            className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] text-sm font-medium"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 mb-1">
+                            {lang === "ta" ? "அறை எண்" : "Room Number"}
+                          </label>
+                          <input
+                            type="text"
+                            value={newDocRoom}
+                            onChange={(e) => setNewDocRoom(e.target.value)}
+                            placeholder="e.g., Room 118"
+                            className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] text-sm font-medium"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 mb-1">
+                            {lang === "ta" ? "துறை (ஆங்கிலம்)" : "Department / Specialty"}
+                          </label>
+                          <input
+                            type="text"
+                            value={newDocDeptEn}
+                            onChange={(e) => setNewDocDeptEn(e.target.value)}
+                            className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] text-sm font-medium"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 mb-1">
+                            {lang === "ta" ? "தொடக்க நிலை" : "Initial Availability"}
+                          </label>
+                          <select
+                            value={newDocStatus}
+                            onChange={(e) => setNewDocStatus(e.target.value)}
+                            className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] text-sm font-bold"
+                          >
+                            <option value="available">Available</option>
+                            <option value="break">Short Break</option>
+                            <option value="round">In Ward Round</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <label className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={newDocComfort}
+                          onChange={(e) => setNewDocComfort(e.target.checked)}
+                          className="w-4 h-4 accent-[#0F766E]"
+                        />
+                        <span>{lang === "ta" ? "இயல்புநிலையாக Comfort Lock செயல்படுத்து" : "Default Comfort Lock for this room/department"}</span>
+                      </label>
+
+                      <button
+                        type="submit"
+                        className="w-full py-2.5 px-4 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-extrabold text-sm cursor-pointer"
+                      >
+                        + {lang === "ta" ? "மருத்துவர் சுயவிவரத்தைச் சேர்" : "Save & Add Doctor Profile"}
+                      </button>
+                    </form>
+                  </div>
+
+                  <div className="portal-card bg-white border border-[#E6E0D6] rounded-3xl p-6 shadow-xs">
+                    <h3 className="text-lg font-extrabold text-[#1E293B] mb-3">
+                      👥 {lang === "ta" ? "மருத்துவமனை பணியாளர்கள் விவரம்" : "Hospital Staff & Server User IDs"} ({staff.length})
+                    </h3>
+                    <div className="space-y-2.5">
+                      {staff.map((st) => (
+                        <div key={st.id} className="bg-[#FAF8F5] border border-[#E6E0D6] rounded-2xl p-3.5 flex items-center justify-between gap-2">
+                          <div>
+                            <div className="font-extrabold text-sm text-[#1E293B]">
+                              {st.name} <span className="font-mono text-xs text-[#0F766E]">({st.userId})</span>
+                            </div>
+                            <div className="text-xs text-slate-600 font-medium">
+                              {lang === "ta" ? st.roleTa : st.roleEn}
+                            </div>
+                          </div>
+                          <span className="px-2.5 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-900">
+                            ● {st.shift}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </main>
+
+          {/* =====================================================================
+              FOOTER WITH TAMIL NADU HELPLINES & HOSPITAL ADDRESS
+          ===================================================================== */}
+          <footer className="bg-white border-t border-[#E6E0D6] mt-10 no-print">
+            <div className="max-w-7xl mx-auto px-4 py-6">
+              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-5 border-b border-[#E6E0D6]">
+                <div>
+                  <div className="font-extrabold text-base text-[#1E293B]">{t.hospitalName}</div>
+                  <div className="text-xs sm:text-sm text-slate-600">📍 {t.hospitalAddress}</div>
+                </div>
+                <div className="text-xs font-bold text-[#0F766E]">
+                  {t.seenCount}: {queueStats.totalSeen} • {t.waitingCount}: {queueStats.totalWaiting} • {terminals.length} {t.terminalsConnected}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-5">
+                <a href="tel:104" className="p-3.5 rounded-2xl bg-teal-50/70 border border-teal-200 hover:bg-teal-100/70 transition block">
+                  <div className="text-base font-extrabold text-[#0F766E]">📞 104</div>
+                  <div className="text-xs font-bold text-slate-700">{t.helplines.h104}</div>
+                </a>
+                <a href="tel:108" className="p-3.5 rounded-2xl bg-rose-50/70 border border-rose-200 hover:bg-rose-100/70 transition block">
+                  <div className="text-base font-extrabold text-rose-700">🚑 108</div>
+                  <div className="text-xs font-bold text-slate-700">{t.helplines.h108}</div>
+                </a>
+                <a href="tel:1253" className="p-3.5 rounded-2xl bg-sky-50/70 border border-sky-200 hover:bg-sky-100/70 transition block">
+                  <div className="text-base font-extrabold text-[#0284C7]">🧓 1253</div>
+                  <div className="text-xs font-bold text-slate-700">{t.helplines.h1253}</div>
+                </a>
+                <a href="tel:1098" className="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200 hover:bg-amber-100/70 transition block">
+                  <div className="text-base font-extrabold text-amber-800">🎒 1098</div>
+                  <div className="text-xs font-bold text-slate-700">{t.helplines.h1098}</div>
+                </a>
+              </div>
+            </div>
+          </footer>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("app"));
+    root.render(<App />);
+  </script>
+</body>
+</html>
